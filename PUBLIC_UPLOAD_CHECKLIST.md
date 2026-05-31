@@ -54,6 +54,9 @@ Use these Meta app URLs:
 Privacy Policy URL:
 https://onick15.github.io/Cosmetics-Messenger-Bot/privacy-policy.html
 
+Terms of Service URL:
+https://onick15.github.io/Cosmetics-Messenger-Bot/terms-of-service.html
+
 Data Deletion Instructions URL:
 https://onick15.github.io/Cosmetics-Messenger-Bot/data-deletion.html
 ```
@@ -63,4 +66,3 @@ https://onick15.github.io/Cosmetics-Messenger-Bot/data-deletion.html
 Deleting the file from the latest commit is not enough because Git history may
 still contain it. Revoke and rotate the exposed credential immediately, then
 remove it from Git history before publishing again.
-

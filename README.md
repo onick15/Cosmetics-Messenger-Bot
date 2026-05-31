@@ -53,6 +53,7 @@ for the Meta app:
 
 ```text
 docs/privacy-policy.html
+docs/terms-of-service.html
 docs/data-deletion.html
 ```
 
@@ -63,6 +64,7 @@ The public URLs will be:
 
 ```text
 https://onick15.github.io/Cosmetics-Messenger-Bot/privacy-policy.html
+https://onick15.github.io/Cosmetics-Messenger-Bot/terms-of-service.html
 https://onick15.github.io/Cosmetics-Messenger-Bot/data-deletion.html
 ```
 
@@ -70,4 +72,3 @@ https://onick15.github.io/Cosmetics-Messenger-Bot/data-deletion.html
 
 Read `PUBLIC_UPLOAD_CHECKLIST.md` before publishing or committing workflow
 exports.
-
