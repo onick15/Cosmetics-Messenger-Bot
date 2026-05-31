@@ -1,0 +1,42 @@
+{
+  "project": "Facebook Messenger Cosmetics Auto-Reply Agent",
+  "import_order": [
+    "01_PHASE_1_MANUAL_TEST_WORKFLOW.json",
+    "02_OPENROUTER_AI_PROCESSOR_TEMPLATE.json",
+    "03_GOOGLE_SHEETS_ORDER_AND_HANDOVER_HANDLER.json",
+    "04_FACEBOOK_WEBHOOK_GET_VERIFICATION.json",
+    "05_FACEBOOK_POST_MESSAGE_RECEIVING.json",
+    "06_FACEBOOK_SEND_REPLY_TEST.json",
+    "07_GOOGLE_SHEETS_CONTEXT_READER.json",
+    "08_CONVERSATION_SESSION_UPSERT.json",
+    "09_PHASE_2_OPENROUTER_TEXT_TEST_CALLER.json",
+    "10_PHASE_3_OPENROUTER_IMAGE_TEST_CALLER.json",
+    "11_PHASE_4_GOOGLE_SHEETS_READ_TEST_CALLER.json",
+    "12_PHASE_5_CONVERSATION_SESSION_TEST_CALLER.json",
+    "13_PHASE_6_AI_JSON_PARSE_VALIDATION_TEST.json",
+    "14_PHASE_7_ORDER_CREATION_TEST_CALLER.json",
+    "15_PHASE_8_HUMAN_HANDOVER_TEST_CALLER.json"
+  ],
+  "placeholders_to_replace_inside_n8n_after_import": {
+    "PASTE_SPREADSHEET_ID_HERE": "Your Google Spreadsheet ID",
+    "PASTE_OPENROUTER_API_KEY_HERE": "Your OpenRouter API key, preferably moved to n8n credentials later",
+    "PASTE_OPENROUTER_MODEL_ID_HERE": "A current OpenRouter vision-capable model ID",
+    "PASTE_FACEBOOK_VERIFY_TOKEN_HERE": "Your Meta webhook verify token",
+    "PASTE_FACEBOOK_PAGE_ACCESS_TOKEN_HERE": "Your Facebook Page access token",
+    "v19.0": "Change only if you want a different Facebook Graph API version"
+  },
+  "notes": [
+    "Start with 01_PHASE_1_MANUAL_TEST_WORKFLOW.json. It does not call Facebook, Google Sheets, or OpenRouter.",
+    "The later files are templates for the requested build order and must be configured with real credentials inside n8n before live use.",
+    "07_GOOGLE_SHEETS_CONTEXT_READER.json reads Products, Settings, FAQ, and ConversationSessions, then builds the AI input context.",
+    "08_CONVERSATION_SESSION_UPSERT.json prepares the exact row payload for updating/creating ConversationSessions after AI replies.",
+    "09_PHASE_2_OPENROUTER_TEXT_TEST_CALLER.json manually tests the OpenRouter AI processor with text-only mock data.",
+    "10_PHASE_3_OPENROUTER_IMAGE_TEST_CALLER.json manually tests the OpenRouter AI processor with text + image mock data.",
+    "11_PHASE_4_GOOGLE_SHEETS_READ_TEST_CALLER.json manually tests Google Sheets Products/Settings/FAQ/ConversationSessions reading.",
+    "12_PHASE_5_CONVERSATION_SESSION_TEST_CALLER.json manually tests ConversationSessions append/update behavior.",
+    "13_PHASE_6_AI_JSON_PARSE_VALIDATION_TEST.json manually tests AI JSON parse and validation fallback behavior.",
+    "14_PHASE_7_ORDER_CREATION_TEST_CALLER.json manually tests confirmed order creation through the order/handover handler.",
+    "15_PHASE_8_HUMAN_HANDOVER_TEST_CALLER.json manually tests HumanHandover row creation through the order/handover handler.",
+    "Customer replies must always use reply_to_customer only."
+  ]
+}

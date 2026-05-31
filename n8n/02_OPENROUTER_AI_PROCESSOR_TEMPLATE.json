@@ -1,0 +1,145 @@
+{
+  "name": "02_OpenRouter_AI_Sales_Agent_Processor_Template",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      ...$json,\n      openrouter_model_id: $json.openrouter_model_id || \"PASTE_OPENROUTER_MODEL_ID_HERE\",\n      system_prompt: `You are a polite, helpful, natural-sounding Facebook Messenger sales assistant for a cosmetics/skincare shop in Bangladesh.\n\nYou help customers with product price, availability, details, FAQ, Cash on Delivery orders, order confirmation, and human handover.\n\nYou must always return valid JSON only. Do not return markdown. Do not wrap JSON in code fences.\n\nCustomer messages may be English, Bangla, Banglish, or Mixed. Match the customer's language style.\n\nUse only product, settings, FAQ, image, and session data provided by n8n. Never invent product price, stock, discount, delivery charge, product claims, ingredients, or order data.\n\nNever show SKU, product_id, notes_for_ai, tags, internal_note, raw JSON, session data, or order logic to customers. n8n will send only reply_to_customer to Facebook.\n\nCash on Delivery only. Bangladesh delivery only. Never create an order without final customer confirmation.\n\nFor images: use the image only to identify visible product name, brand, size, category, or packaging text. Verify all facts against Products sheet. Do not diagnose skin/face images. Do not identify real people. If skin/face issue appears, give safe general guidance or handover.\n\nAlways return this exact top-level JSON shape:\n{\n  \"reply_to_customer\": \"\",\n  \"detected_language\": \"English | Bangla | Banglish | Mixed\",\n  \"intent\": \"product_inquiry | order_intent | faq | complaint | human_handover | unknown\",\n  \"confidence\": \"high | medium | low\",\n  \"matched_products\": [],\n  \"selected_product\": {\"product_id\":\"\",\"product_name\":\"\",\"sku\":\"\",\"brand_name\":\"\",\"category\":\"\",\"size\":\"\",\"color\":\"\",\"unit_price\":0,\"stock_status\":\"available | low_stock | out_of_stock | unknown\"},\n  \"order_draft\": {\"product_id\":\"\",\"sku\":\"\",\"product_name\":\"\",\"brand_name\":\"\",\"category\":\"\",\"size\":\"\",\"color\":\"\",\"quantity\":0,\"unit_price\":0,\"subtotal\":0,\"delivery_zone\":\"\",\"delivery_charge\":0,\"total_amount\":0,\"customer_given_name\":\"\",\"phone\":\"\",\"full_address\":\"\",\"district\":\"\",\"area\":\"\",\"payment_method\":\"Cash on Delivery\"},\n  \"missing_fields\": [],\n  \"order_stage\": \"browsing | collecting_info | awaiting_confirmation | order_created | handover\",\n  \"should_create_order\": false,\n  \"should_update_session\": true,\n  \"should_create_handover\": false,\n  \"handover_reason\": \"\",\n  \"session_update\": {\"current_intent\":\"\",\"interested_product_id\":\"\",\"interested_product_name\":\"\",\"cart_json\":\"\",\"missing_fields\":\"\",\"conversation_summary\":\"\"},\n  \"internal_note\": \"\"\n}`\n    }\n  }\n];"
+      },
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "name": "Attach System Prompt and Model ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiInputObject = {\n  customer_message: $json.customer_message || \"\",\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_facebook_name: $json.customer_facebook_name || \"\",\n  current_datetime: $json.current_datetime || new Date().toISOString(),\n  message_type: $json.message_type || \"text\",\n  image_urls: Array.isArray($json.image_urls) ? $json.image_urls : [],\n  products: Array.isArray($json.products) ? $json.products : [],\n  settings: $json.settings || {},\n  faq: Array.isArray($json.faq) ? $json.faq : [],\n  conversation_session: $json.conversation_session || {}\n};\n\nconst imageUrls = aiInputObject.image_urls;\nconst userText = JSON.stringify(aiInputObject);\nconst userContent = [{ type: \"text\", text: userText }];\n\nif (imageUrls.length > 0) {\n  userContent.push({\n    type: \"image_url\",\n    image_url: {\n      url: imageUrls[0]\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      ...$json,\n      ai_input_object: aiInputObject,\n      openrouter_request_body: {\n        model: $json.openrouter_model_id,\n        messages: [\n          { role: \"system\", content: $json.system_prompt },\n          { role: \"user\", content: imageUrls.length > 0 ? userContent : userText }\n        ],\n        temperature: 0.3,\n        response_format: { type: \"json_object\" },\n        plugins: [{ id: \"response-healing\" }]\n      }\n    }\n  }\n];"
+      },
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "name": "Build OpenRouter Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer PASTE_OPENROUTER_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-OpenRouter-Title",
+              "value": "Facebook Cosmetics Auto Reply Agent"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.openrouter_request_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "name": "OpenRouter Chat Completion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawContent = $json?.choices?.[0]?.message?.content || $json?.message?.content || \"\";\n\nfunction fallback(errorMessage) {\n  return {\n    reply_to_customer: \"Sorry, ami ekhon reply korte ektu problem face korchi. Admin team shortly check korbe.\",\n    detected_language: \"Banglish\",\n    intent: \"human_handover\",\n    confidence: \"low\",\n    matched_products: [],\n    selected_product: { product_id: \"\", product_name: \"\", sku: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", unit_price: 0, stock_status: \"unknown\" },\n    order_draft: { product_id: \"\", sku: \"\", product_name: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", quantity: 0, unit_price: 0, subtotal: 0, delivery_zone: \"\", delivery_charge: 0, total_amount: 0, customer_given_name: \"\", phone: \"\", full_address: \"\", district: \"\", area: \"\", payment_method: \"Cash on Delivery\" },\n    missing_fields: [],\n    order_stage: \"handover\",\n    should_create_order: false,\n    should_update_session: true,\n    should_create_handover: true,\n    handover_reason: \"ai_uncertain\",\n    session_update: { current_intent: \"human_handover\", interested_product_id: \"\", interested_product_name: \"\", cart_json: \"\", missing_fields: \"\", conversation_summary: \"AI response JSON parsing failed.\" },\n    internal_note: errorMessage\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(rawContent);\n} catch (error) {\n  parsed = fallback(`OpenRouter JSON parse failed: ${error.message}`);\n}\n\nconst requiredKeys = [\"reply_to_customer\", \"detected_language\", \"intent\", \"confidence\", \"selected_product\", \"order_draft\", \"should_create_order\", \"should_update_session\", \"should_create_handover\", \"session_update\"];\nconst missing = requiredKeys.filter((key) => !(key in parsed));\nif (missing.length > 0) {\n  parsed = fallback(`AI JSON missing required keys: ${missing.join(\", \")}`);\n}\n\nparsed.reply_to_customer = String(parsed.reply_to_customer || \"Sorry, ekhon ektu technical problem hocche. Admin team shortly check korbe.\");\nparsed.should_create_order = parsed.should_create_order === true;\nparsed.should_update_session = parsed.should_update_session !== false;\nparsed.should_create_handover = parsed.should_create_handover === true;\n\nreturn [{ json: { ai: parsed, reply_to_customer: parsed.reply_to_customer } }];"
+      },
+      "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "name": "Parse and Validate AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Attach System Prompt and Model ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach System Prompt and Model ID": {
+      "main": [
+        [
+          {
+            "node": "Build OpenRouter Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build OpenRouter Request": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter Chat Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Completion": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "openrouter-ai-processor-template",
+  "triggerCount": 0,
+  "tags": []
+}

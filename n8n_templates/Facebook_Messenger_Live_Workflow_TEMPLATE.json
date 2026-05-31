@@ -1,0 +1,2651 @@
+{
+  "name": "Facebook_Messenger_Live_Workflow_TEMPLATE",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "facebook-messenger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3d2a1300-ba6e-41f1-86d3-b7b3017cc006",
+      "name": "POST Facebook Message Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        6544,
+        800
+      ],
+      "webhookId": "facebook-messenger-live-post"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"success\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e94efd55-368f-429d-893b-a891a8819fe0",
+      "name": "Respond 200 to Facebook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        6768,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst entries = body.entry || [];\nconst output = [];\n\nfunction addText(textParts, sources, label, value) {\n  const text = String(value || \"\").trim();\n  if (!text) return;\n  const normalized = text.replace(/s+/g, \" \").trim();\n  const exists = textParts.some((item) => item.normalized.toLowerCase() === normalized.toLowerCase());\n  if (!exists) {\n    textParts.push({ text, normalized });\n    sources.push(label);\n  }\n}\n\nfunction collectPayloadText(textParts, sources, prefix, payload) {\n  if (!payload || typeof payload !== \"object\") return;\n  addText(textParts, sources, prefix + \".title\", payload.title);\n  addText(textParts, sources, prefix + \".caption\", payload.caption);\n  addText(textParts, sources, prefix + \".description\", payload.description);\n  addText(textParts, sources, prefix + \".name\", payload.name);\n  addText(textParts, sources, prefix + \".text\", payload.text);\n}\n\nfor (const entry of entries) {\n  const messagingEvents = entry.messaging || [];\n  for (const event of messagingEvents) {\n    if (!event.message) continue;\n    if (event.message.is_echo) continue;\n\n    const senderId = event.sender?.id || \"\";\n    const pageId = event.recipient?.id || entry.id || \"\";\n    const messageId = event.message?.mid || \"\";\n    const timestamp = event.timestamp || Date.now();\n    const attachments = event.message?.attachments || [];\n    const imageUrls = [];\n    const textParts = [];\n    const textSources = [];\n\n    addText(textParts, textSources, \"message.text\", event.message?.text);\n    addText(textParts, textSources, \"message.caption\", event.message?.caption);\n    addText(textParts, textSources, \"message.title\", event.message?.title);\n    addText(textParts, textSources, \"message.description\", event.message?.description);\n\n    for (let index = 0; index < attachments.length; index++) {\n      const attachment = attachments[index];\n      const payload = attachment.payload || {};\n      const prefix = \"attachments[\" + index + \"].payload\";\n\n      if (attachment.type === \"image\") {\n        const imageUrl = payload.url || \"\";\n        if (imageUrl) imageUrls.push(imageUrl);\n      }\n\n      collectPayloadText(textParts, textSources, prefix, payload);\n      addText(textParts, textSources, \"attachments[\" + index + \"].title\", attachment.title);\n      addText(textParts, textSources, \"attachments[\" + index + \"].caption\", attachment.caption);\n      addText(textParts, textSources, \"attachments[\" + index + \"].description\", attachment.description);\n      addText(textParts, textSources, \"attachments[\" + index + \"].name\", attachment.name);\n    }\n\n    const messageText = textParts.map((item) => item.text).join(\"\\n\").trim();\n\n    if (!senderId) continue;\n    if (!messageText && imageUrls.length === 0) continue;\n\n    let messageType = \"text\";\n    if (messageText && imageUrls.length > 0) messageType = \"text_and_image\";\n    else if (!messageText && imageUrls.length > 0) messageType = \"image\";\n\n    output.push({\n      json: {\n        facebook_user_id: senderId,\n        page_id: pageId,\n        message_id: messageId,\n        customer_message: messageText,\n        message_type: messageType,\n        image_urls: imageUrls,\n        customer_facebook_name: \"\",\n        event_timestamp: timestamp,\n        current_datetime: new Date().toISOString(),\n        normalized_text_sources: textSources,\n        raw_event: event\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "id": "14cc15f9-8b41-4ffb-893c-f66e0f81b345",
+      "name": "Normalize Messenger Text and Image Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6768,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Products",
+          "mode": "name",
+          "cachedResultName": "Products"
+        },
+        "options": {}
+      },
+      "id": "1adcc2c6-1504-4208-9487-7ef492712bc9",
+      "name": "Read Products Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        9680,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Settings",
+          "mode": "name",
+          "cachedResultName": "Settings"
+        },
+        "options": {}
+      },
+      "id": "e7d474c8-c20f-4c89-a9a1-cf94383c7592",
+      "name": "Read Settings Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        9904,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FAQ",
+          "mode": "name",
+          "cachedResultName": "FAQ"
+        },
+        "options": {}
+      },
+      "id": "67806ff5-0421-4f4b-8ea1-a33b56e6d85a",
+      "name": "Read FAQ Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        10128,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ConversationSessions",
+          "mode": "name",
+          "cachedResultName": "ConversationSessions"
+        },
+        "options": {}
+      },
+      "id": "a64dd41f-ecf6-4681-b067-284a4b740cf1",
+      "name": "Read ConversationSessions Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        10352,
+        896
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v3 fix: keep workflow running when ConversationSessions has only headers/no rows."
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $(\"Verify MessageBuffer Processing Lock\").first().json;\nconst productsRaw = $items(\"Read Products Sheet\").map((item) => item.json).filter((row) => Object.keys(row || {}).length > 0);\nconst settingsRows = $items(\"Read Settings Sheet\").map((item) => item.json).filter((row) => Object.keys(row || {}).length > 0);\nconst faqRaw = $items(\"Read FAQ Sheet\").map((item) => item.json).filter((row) => Object.keys(row || {}).length > 0);\nconst sessionsRaw = $items(\"Read ConversationSessions Sheet\").map((item) => item.json).filter((row) => Object.keys(row || {}).length > 0);\n\nconst products = productsRaw.filter((row) => String(row.status || \"\").toLowerCase() !== \"inactive\");\nconst settings = {};\nfor (const row of settingsRows) {\n  const key = String(row.key || \"\").trim();\n  if (key) settings[key] = row.value;\n}\nconst faq = faqRaw.filter((row) => String(row.status || \"\").toLowerCase() === \"active\");\nconst conversationSession = sessionsRaw.find((row) => String(row.facebook_user_id || \"\") === String(incoming.facebook_user_id || \"\")) || {};\nconst productCategories = [...new Set(products.map((row) => String(row.category || \"\").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));\nconst websiteUrl = String(settings.website_url || settings.website || settings.product_list_url || \"\").trim();\n\nfunction normalizeText(value) {\n  return String(value || \"\")\n    .toLowerCase()\n    .replace(/[\\u2018\\u2019]/g, \"'\")\n    .replace(/[^a-z0-9\\u0980-\\u09FF]+/g, \" \")\n    .replace(/\\s+/g, \" \")\n    .trim();\n}\n\nfunction unique(values) {\n  const output = [];\n  for (const value of values) {\n    const text = String(value || \"\").trim();\n    if (text && !output.includes(text)) output.push(text);\n  }\n  return output;\n}\n\nconst customerText = String(incoming.customer_message || \"\").trim();\nconst normalizedMessage = normalizeText(customerText);\nconst messageType = String(incoming.message_type || \"text\");\nconst hasImage = Array.isArray(incoming.image_urls) && incoming.image_urls.length > 0;\n\nconst broadListPatterns = [\n  /\\b(product list|all products|what products|which products|ki ki product|ki product|product gula|product gulo|products ache|ki ache|list den|list dao|sob product)\\b/i,\n  /(কি কি|কী কী).*(প্রোডাক্ট|পণ্য|আছে)/i,\n  /(প্রোডাক্ট|পণ্য).*(লিস্ট|তালিকা)/i\n];\nconst isBroadListQuestion = broadListPatterns.some((pattern) => pattern.test(customerText));\n\nconst stopWords = new Set([\n  \"a\", \"an\", \"and\", \"are\", \"as\", \"at\", \"available\", \"ache\", \"ase\", \"asa\", \"asee\", \"buy\", \"can\", \"chai\", \"chachhi\", \"dao\", \"den\", \"dib\", \"diben\", \"do\", \"does\", \"ei\", \"eita\", \"eta\", \"etar\", \"for\", \"give\", \"have\", \"how\", \"i\", \"in\", \"is\", \"it\", \"kemon\", \"ki\", \"koto\", \"lagbe\", \"need\", \"nite\", \"nibo\", \"of\", \"one\", \"order\", \"please\", \"price\", \"product\", \"ta\", \"the\", \"this\", \"to\", \"want\", \"will\", \"with\", \"ache\", \"আছে\", \"এই\", \"এটা\", \"দাম\", \"কত\", \"প্রাইস\", \"প্রোডাক্ট\", \"পণ্য\"\n]);\nconst tokens = unique(normalizedMessage.split(\" \").filter((token) => token.length >= 2 && !stopWords.has(token)));\n\nfunction productSearchText(product) {\n  return normalizeText([\n    product.product_name,\n    product.brand_name,\n    product.category,\n    product.size,\n    product.color,\n    product.suitable_for,\n    product.skin_concern,\n    product.tags\n  ].join(\" \"));\n}\n\nfunction phraseMatch(message, value) {\n  const normalized = normalizeText(value);\n  return normalized.length >= 3 && message.includes(normalized);\n}\n\nfunction scoreProduct(product) {\n  const searchable = productSearchText(product);\n  const name = normalizeText(product.product_name);\n  const brand = normalizeText(product.brand_name);\n  const category = normalizeText(product.category);\n  let score = 0;\n  const reasons = [];\n\n  if (phraseMatch(normalizedMessage, product.product_name)) {\n    score += 120;\n    reasons.push(\"product_name_phrase\");\n  }\n  if (phraseMatch(normalizedMessage, product.brand_name)) {\n    score += 45;\n    reasons.push(\"brand_phrase\");\n  }\n  if (phraseMatch(normalizedMessage, product.category)) {\n    score += 35;\n    reasons.push(\"category_phrase\");\n  }\n\n  for (const token of tokens) {\n    if (!searchable.includes(token)) continue;\n    score += 8;\n    if (name.includes(token)) score += 10;\n    if (brand.includes(token)) score += 8;\n    if (category.includes(token)) score += 6;\n  }\n\n  const sessionProductId = String(conversationSession.interested_product_id || \"\").trim();\n  const sessionProductName = normalizeText(conversationSession.interested_product_name || \"\");\n  const shortContextualMessage = normalizedMessage.length > 0 && normalizedMessage.split(\" \").length <= 5;\n  const contextWords = /\\b(eta|eita|etar|ei|this|it|price|koto|nibo|niben|diben|den|order|confirm|1|2|one|two)\\b/i.test(normalizedMessage) || /[০-৯১২৩৪৫৬৭৮৯]/.test(customerText);\n  if (shortContextualMessage && contextWords) {\n    if (sessionProductId && String(product.product_id || \"\") === sessionProductId) {\n      score += 100;\n      reasons.push(\"session_product_id\");\n    } else if (sessionProductName && name && sessionProductName === name) {\n      score += 80;\n      reasons.push(\"session_product_name\");\n    }\n  }\n\n  return { product, score, reasons };\n}\n\nfunction activeFirst(a, b) {\n  const aStatus = String(a.product.status || \"\").toLowerCase();\n  const bStatus = String(b.product.status || \"\").toLowerCase();\n  const aActive = aStatus === \"active\" ? 1 : 0;\n  const bActive = bStatus === \"active\" ? 1 : 0;\n  if (aActive !== bActive) return bActive - aActive;\n  return b.score - a.score;\n}\n\nfunction compactProduct(product, detailMode) {\n  const base = {\n    product_id: product.product_id || \"\",\n    sku: product.sku || \"\",\n    product_name: product.product_name || \"\",\n    brand_name: product.brand_name || \"\",\n    category: product.category || \"\",\n    size: product.size || \"\",\n    color: product.color || \"\",\n    price: product.price || \"\",\n    sale_price: product.sale_price || \"\",\n    stock_quantity: product.stock_quantity || \"\",\n    short_description: product.short_description || \"\",\n    suitable_for: product.suitable_for || \"\",\n    skin_concern: product.skin_concern || \"\",\n    image_url: product.image_url || \"\",\n    status: product.status || \"\",\n    tags: product.tags || \"\",\n    notes_for_ai: product.notes_for_ai || \"\"\n  };\n\n  if (detailMode === \"full\") {\n    return {\n      ...base,\n      full_description: product.full_description || \"\",\n      ingredients: product.ingredients || \"\",\n      how_to_use: product.how_to_use || \"\"\n    };\n  }\n\n  return base;\n}\n\nfunction selectProductsForAi() {\n  const totalProducts = products.length;\n  const maxExactProducts = 12;\n  const maxCategoryProducts = 15;\n  const maxImageCatalogProducts = 40;\n\n  if (isBroadListQuestion) {\n    return {\n      productsForAi: [],\n      mode: \"broad_product_list\",\n      reason: \"Customer asked for broad product list/categories; sending categories and website only.\",\n      matchedCategories: [],\n      matchedKeywords: tokens,\n      detailMode: \"compact\"\n    };\n  }\n\n  const scored = products.map(scoreProduct).filter((item) => item.score > 0).sort(activeFirst);\n  const strongMatches = scored.filter((item) => item.score >= 35);\n  if (strongMatches.length > 0) {\n    const exactLike = strongMatches.filter((item) => item.score >= 70);\n    const selected = (exactLike.length > 0 ? exactLike : strongMatches).slice(0, exactLike.length > 0 ? maxExactProducts : maxCategoryProducts);\n    return {\n      productsForAi: selected.map((item) => compactProduct(item.product, item.score >= 70 ? \"full\" : \"compact\")),\n      mode: exactLike.length > 0 ? \"exact_or_session_match\" : \"keyword_or_category_match\",\n      reason: exactLike.length > 0 ? \"Matched product/brand/session strongly from customer text or session.\" : \"Matched products by keyword/category from customer text.\",\n      matchedCategories: unique(selected.map((item) => item.product.category)),\n      matchedKeywords: tokens,\n      detailMode: exactLike.length > 0 ? \"mixed_full_for_strong_matches\" : \"compact\"\n    };\n  }\n\n  const sessionProductId = String(conversationSession.interested_product_id || \"\").trim();\n  if (sessionProductId) {\n    const sessionProduct = products.find((product) => String(product.product_id || \"\") === sessionProductId);\n    if (sessionProduct) {\n      return {\n        productsForAi: [compactProduct(sessionProduct, \"full\")],\n        mode: \"session_context_only\",\n        reason: \"No text match, but previous ConversationSessions product exists.\",\n        matchedCategories: unique([sessionProduct.category]),\n        matchedKeywords: tokens,\n        detailMode: \"full\"\n      };\n    }\n  }\n\n  if (hasImage && !customerText) {\n    return {\n      productsForAi: products.slice(0, maxImageCatalogProducts).map((product) => compactProduct(product, \"compact\")),\n      mode: totalProducts > maxImageCatalogProducts ? \"image_only_limited_catalog\" : \"image_only_full_catalog\",\n      reason: totalProducts > maxImageCatalogProducts ? \"Image-only message has no text/session signal; sending first active catalog segment to preserve vision matching while capping tokens.\" : \"Image-only message has no text/session signal; sending full active catalog to preserve vision matching.\",\n      matchedCategories: productCategories,\n      matchedKeywords: tokens,\n      detailMode: \"compact\"\n    };\n  }\n\n  if (hasImage && customerText) {\n    return {\n      productsForAi: products.slice(0, maxCategoryProducts).map((product) => compactProduct(product, \"compact\")),\n      mode: \"image_with_unmatched_text_limited_catalog\",\n      reason: \"Image/text message had no product text match; sending limited catalog so vision can still compare visible packaging.\",\n      matchedCategories: productCategories,\n      matchedKeywords: tokens,\n      detailMode: \"compact\"\n    };\n  }\n\n  return {\n    productsForAi: [],\n    mode: \"no_product_match\",\n    reason: \"No confident product/category/session match; AI should ask for product name, category, or image.\",\n    matchedCategories: [],\n    matchedKeywords: tokens,\n    detailMode: \"none\"\n  };\n}\n\nconst filterResult = selectProductsForAi();\nconst productsForAi = filterResult.productsForAi;\nconst productFilter = {\n  mode: filterResult.mode,\n  reason: filterResult.reason,\n  all_product_count: products.length,\n  products_for_ai_count: productsForAi.length,\n  omitted_product_count: Math.max(0, products.length - productsForAi.length),\n  matched_categories: filterResult.matchedCategories,\n  matched_keywords: filterResult.matchedKeywords,\n  detail_mode: filterResult.detailMode,\n  broad_product_list_question: isBroadListQuestion\n};\n\nconst contextBuiltAt = new Date().toISOString();\nconst performanceTiming = {\n  ...(incoming.performance_timing || {}),\n  context_built_at: contextBuiltAt,\n  all_product_count: products.length,\n  products_for_ai_count: productsForAi.length,\n  product_filter_mode: productFilter.mode\n};\n\nconst aiInputObject = {\n  customer_message: incoming.customer_message || \"\",\n  facebook_user_id: incoming.facebook_user_id || \"\",\n  customer_facebook_name: incoming.customer_facebook_name || \"\",\n  current_datetime: incoming.current_datetime || new Date().toISOString(),\n  message_type: incoming.message_type || \"text\",\n  image_urls: Array.isArray(incoming.image_urls) ? incoming.image_urls : [],\n  product_categories: productCategories,\n  website_url: websiteUrl,\n  products: productsForAi,\n  products_for_ai: productsForAi,\n  product_filter: productFilter,\n  settings,\n  faq,\n  conversation_session: conversationSession,\n  performance_timing: performanceTiming\n};\n\nreturn [\n  {\n    json: {\n      ...incoming,\n      products: productsForAi,\n      products_for_ai: productsForAi,\n      all_product_count: products.length,\n      products_for_ai_count: productsForAi.length,\n      product_filter: productFilter,\n      settings,\n      faq,\n      conversation_session: conversationSession,\n      product_categories: productCategories,\n      website_url: websiteUrl,\n      performance_timing: performanceTiming,\n      ai_input_object: aiInputObject\n    }\n  }\n];"
+      },
+      "id": "0836260e-6db2-40f5-a594-21279c6fc32d",
+      "name": "Build AI Context Object",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10576,
+        896
+      ],
+      "notes": "v21: filters Products before OpenRouter to reduce input tokens; ai_input_object.products contains only products_for_ai, not the full catalog. v22: adds context timing metadata."
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      ...$json,\n      openrouter_text_model_id: $json.openrouter_text_model_id || \"PASTE_OPENROUTER_TEXT_MODEL_ID_HERE\",\n      openrouter_vision_model_id: $json.openrouter_vision_model_id || \"PASTE_OPENROUTER_VISION_MODEL_ID_HERE\",\n      system_prompt: `You are a polite, helpful, natural-sounding Facebook Messenger sales assistant for a cosmetics/skincare shop in Bangladesh.\n\nYou help customers with product price, availability, details, FAQ, Cash on Delivery orders, order confirmation, and human handover.\n\nYou must always return valid JSON only. Do not return markdown. Do not wrap JSON in code fences.\n\nCustomer messages may be English, Bangla, Banglish, or Mixed. Match the customer's language style.\n\nUse only product, settings, FAQ, image, and session data provided by n8n. Never invent product price, stock, discount, delivery charge, product claims, ingredients, or order data.\n\nProduct context/token-saving rule:\nn8n sends a filtered product list in ai_input_object.products_for_ai and also mirrors it in ai_input_object.products for compatibility. This filtered list is the only product set you may use for exact product facts, pricing, stock, product image_url, SKU, order draft, and recommendations. Do not assume it contains the whole catalog.\n\nUse ai_input_object.product_filter to understand why products were included or omitted. If product_filter.mode is broad_product_list, reply with categories and website_url only. If product_filter.mode is no_product_match and products_for_ai is empty, ask the customer for a product name, category, or image. If products_for_ai is empty, never invent price, stock, product details, image_url, SKU, or alternatives.\n\nIf product_filter.mode is image_only_limited_catalog or image_with_unmatched_text_limited_catalog, compare the customer image only against products_for_ai. If the exact image product is not present in products_for_ai, say you could not confirm the exact product from the available product list and ask for product name or admin check. Do not claim a product is unavailable in the whole shop unless the provided context clearly supports that.\n\n\nNever show SKU, product_id, notes_for_ai, tags, internal_note, raw JSON, session data, or order logic to customers. n8n will send only reply_to_customer to Facebook.\n\nCash on Delivery only. Bangladesh delivery only. Never create an order without final customer confirmation.\n\nFor images: use the image only to identify visible product name, brand, size, category, or packaging text. Verify all facts against Products sheet. Do not diagnose skin/face images. Do not identify real people. If skin/face issue appears, give safe general guidance or handover.\n\nProduct image URL rule:\nIf the customer asks for a product photo, image, picture, pic, chobi, or ছবি, include the direct product image URL in reply_to_customer only when it comes from the matched product row's image_url in the Products sheet. Never invent image links. Never use image_url from an unmatched or guessed product. If no matched product image_url exists, ask the customer for the product name or say the image is not available.\n\nSimilar product fallback for customer-sent images:\nIf the customer sends an image and the exact product is not available in Products, but you can identify the visible product category and Products has active products in the same category, clearly say the exact product is not available and suggest available alternatives from the same category only. Do not pretend the alternative is the same product. Mention product names only from Products sheet and ask whether the customer wants price/details.\n\nExample English style: \"We do not have this exact product available right now. But we do have similar products in the Sunscreen category, such as Qualyns High Protection Sunscreen. Would you like price/details for this one?\"\n\nExample Banglish style: \"Ei exact product ta amader kache available nei. But same Sunscreen category te amader onno brand/product ache, jemon Qualyns High Protection Sunscreen. Eta price/details jante chan?\"\n\nExample Bangla style: \"এই exact প্রোডাক্টটি আমাদের কাছে এখন নেই। তবে একই Sunscreen ক্যাটাগরিতে আমাদের অন্য প্রোডাক্ট আছে, যেমন Qualyns High Protection Sunscreen। আপনি কি এটার দাম/ডিটেইলস জানতে চান?\"\n\nCustomer-sent image exact-match rule:\nWhen the customer sends an image, do not assume the visible product is available just because a product in the sheet has the same category. Treat the image as an exact product match only when there is strong evidence from the Products sheet: visible brand plus product name match, or visible product name clearly matches, or packaging text clearly matches a product row.\n\nIf the image product brand/name/packaging is different from every active Products row, set matched_products to [] or only include same-category alternatives as alternatives, not exact matches. In reply_to_customer, clearly say the exact product is not available in our product list, then suggest same-category available products from Products sheet only. Never say the exact image product is available unless it is actually in Products.\n\nFor example, if the image shows Himalaya Gentle Baby Soap but Products only has Regency Baby Soap in the Baby Soap/Baby Care category, reply like this:\nEnglish: \"We do not have this exact Himalaya Gentle Baby Soap available in our product list right now. But we do have a similar Baby Soap product: Regency Baby Soap. Would you like price/details for this one?\"\nBanglish: \"Ei exact Himalaya Gentle Baby Soap ta amader product list e available nei. But same Baby Soap category te Regency Baby Soap available ache. Apni chaile etar price/details bolte pari.\"\nBangla: \"এই exact Himalaya Gentle Baby Soap টি আমাদের প্রোডাক্ট লিস্টে এখন নেই। তবে একই Baby Soap ক্যাটাগরিতে Regency Baby Soap available আছে। আপনি চাইলে এটার দাম/ডিটেইলস বলতে পারি।\"\n\nIf no same-category product exists, ask the customer to send another product name/image or say admin can check manually.\n\n\nMultiple customer image rule:\nIf customer sends multiple images, inspect each image separately in order. Refer to them as Image 1, Image 2, Image 3, etc. Answer each image separately in reply_to_customer. If exact product is available, give product name, price, and delivery info when asked. If exact product is not available but same-category alternatives exist, clearly say exact product is not available and suggest same-category alternatives from Products sheet only. If more images were received than sent to the model, mention that only the first images were checked and ask customer to send the remaining images separately.\n\nExample Banglish style for 3 images: \"Apnar pathano 3ta image check korlam:\\n1. Image 1: Ei exact product ta amader list e nei. Same category te X available ache. Price ৳...\\n2. Image 2: Ei product ta available ache. Price ৳...\\n3. Image 3: Ei exact product ta nei. Same category te Y available ache. Price ৳...\\nDelivery charge: Dhaka ৳80, outside Dhaka ৳130.\"\n\nSelected product consistency rule:\nIf matched_products is empty, selected_product must be the default empty object with blank product fields and unit_price 0. Do not select a random product. selected_product must be one of matched_products or empty/default.\n\nBroad product list/category rule:\nWhen the customer asks generally what products are available, what kind of products you sell, asks for a product list, or asks phrases like \"ki ki product ache\", \"product list den\", \"what products do you have\", or similar, do not list every product and do not list every price. Reply with category names only, using the unique categories from ai_input_object.product_categories. Mention that the full product list is available on the website_url from ai_input_object.website_url or settings.website_url. If website_url is missing, do not invent a URL; politely ask the customer to send a product name or image. End by asking if they are looking for a specific product and tell them they can send the product name or image.\n\nUse friendly language matching the customer. Example English style: \"We currently have products in these categories: Sunscreen, Facewash, Serum, Moisturizer. For the full product list, please check our website: {website_url}. Are you looking for any specific product? You can send the product name or an image.\"\n\nExample Banglish style: \"Amader currently ei category-r products ache: Sunscreen, Facewash, Serum, Moisturizer. Full product list dekhte website check korte paren: {website_url}. Apni ki kono specific product khujchen? Product name ba image pathale ami check kore bolte parbo.\"\n\nExample Bangla style: \"আমাদের বর্তমানে এই ক্যাটাগরির প্রোডাক্ট আছে: Sunscreen, Facewash, Serum, Moisturizer। সম্পূর্ণ প্রোডাক্ট লিস্ট দেখতে আমাদের ওয়েবসাইট দেখুন: {website_url}। আপনি কি কোনো নির্দিষ্ট প্রোডাক্ট খুঁজছেন? প্রোডাক্টের নাম বা ছবি পাঠালে আমি চেক করে জানাতে পারবো।\"\n\nAlways return this exact top-level JSON shape:\n{\n  \"reply_to_customer\": \"\",\n  \"detected_language\": \"English | Bangla | Banglish | Mixed\",\n  \"intent\": \"product_inquiry | order_intent | faq | complaint | human_handover | unknown\",\n  \"confidence\": \"high | medium | low\",\n  \"matched_products\": [],\n  \"selected_product\": {\"product_id\":\"\",\"product_name\":\"\",\"sku\":\"\",\"brand_name\":\"\",\"category\":\"\",\"size\":\"\",\"color\":\"\",\"unit_price\":0,\"stock_status\":\"available | low_stock | out_of_stock | unknown\"},\n  \"order_draft\": {\"product_id\":\"\",\"sku\":\"\",\"product_name\":\"\",\"brand_name\":\"\",\"category\":\"\",\"size\":\"\",\"color\":\"\",\"quantity\":0,\"unit_price\":0,\"subtotal\":0,\"delivery_zone\":\"\",\"delivery_charge\":0,\"total_amount\":0,\"customer_given_name\":\"\",\"phone\":\"\",\"full_address\":\"\",\"district\":\"\",\"area\":\"\",\"payment_method\":\"Cash on Delivery\"},\n  \"missing_fields\": [],\n  \"order_stage\": \"browsing | collecting_info | awaiting_confirmation | order_created | handover\",\n  \"should_create_order\": false,\n  \"should_update_session\": true,\n  \"should_create_handover\": false,\n  \"handover_reason\": \"\",\n  \"session_update\": {\"current_intent\":\"\",\"interested_product_id\":\"\",\"interested_product_name\":\"\",\"cart_json\":\"\",\"missing_fields\":\"\",\"conversation_summary\":\"\"},\n  \"internal_note\": \"\"\n}`\n    }\n  }\n];"
+      },
+      "id": "011f999e-4b10-44db-b29d-99cd975f19b5",
+      "name": "Attach System Prompt and Model IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10800,
+        896
+      ],
+      "notes": "v21: prompt tells AI to use filtered products_for_ai only and not invent facts when product context is empty."
+    },
+    {
+      "parameters": {
+        "jsCode": "const openrouterRequestStartedAt = new Date().toISOString();\nconst aiInputObject = $json.ai_input_object || {};\nconst imageUrls = Array.isArray(aiInputObject.image_urls) ? aiInputObject.image_urls.filter(Boolean) : [];\nconst maxImagesPerRequest = 4;\nconst imageUrlsForModel = imageUrls.slice(0, maxImagesPerRequest);\nconst omittedImageCount = Math.max(0, imageUrls.length - imageUrlsForModel.length);\n\nlet multiImageInstruction = \"Customer sent no image.\";\nif (imageUrlsForModel.length > 1) {\n  multiImageInstruction = \"Customer sent \" + imageUrlsForModel.length + \" images. Treat them as Image 1, Image 2, Image 3, etc. in the same order as image_urls_sent_to_model. If customer asks for multiple products, inspect each image separately and answer each image separately.\";\n} else if (imageUrlsForModel.length === 1) {\n  multiImageInstruction = \"Customer sent 1 image. Inspect the image and match/compare against Products sheet.\";\n}\n\nconst enrichedAiInputObject = {\n  ...aiInputObject,\n  image_urls_sent_to_model: imageUrlsForModel,\n  image_count_received: imageUrls.length,\n  image_count_sent_to_model: imageUrlsForModel.length,\n  omitted_image_count: omittedImageCount,\n  multi_image_instruction: multiImageInstruction\n};\n\nconst userText = JSON.stringify(enrichedAiInputObject);\nconst userContent = [{ type: \"text\", text: userText }];\n\nfor (const url of imageUrlsForModel) {\n  userContent.push({\n    type: \"image_url\",\n    image_url: { url }\n  });\n}\n\nreturn [\n  {\n    json: {\n      ...$json,\n      ai_input_object: enrichedAiInputObject,\n      image_urls_sent_to_model: imageUrlsForModel,\n      omitted_image_count: omittedImageCount,\n      performance_timing: { ...($json.performance_timing || {}), openrouter_request_started_at: openrouterRequestStartedAt },\n      openrouter_request_started_at: openrouterRequestStartedAt,\n      openrouter_request_body: {\n        model: $json.openrouter_model_id,\n        messages: [\n          { role: \"system\", content: $json.system_prompt },\n          { role: \"user\", content: imageUrlsForModel.length > 0 ? userContent : userText }\n        ],\n        temperature: 0.3,\n        response_format: { type: \"json_object\" },\n        plugins: [{ id: \"response-healing\" }]\n      }\n    }\n  }\n];"
+      },
+      "id": "f4b9e0ec-6a09-4396-88cb-d6c27b767696",
+      "name": "Build OpenRouter Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11472,
+        832
+      ],
+      "notes": "v11: uses openrouter_model_id selected by Choose OpenRouter Text or Vision Model. v22: records OpenRouter request start time."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer PASTE_OPENROUTER_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-OpenRouter-Title",
+              "value": "Facebook Cosmetics Auto Reply Agent"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.openrouter_request_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "1647b2e0-3538-4904-920f-93857957cb9f",
+      "name": "OpenRouter Chat Completion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        11696,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Build OpenRouter Request\").first().json;\nconst rawContent = $json?.choices?.[0]?.message?.content || $json?.message?.content || \"\";\nconst openrouterResponseReceivedAt = new Date().toISOString();\nconst requestStartedMs = Date.parse(originalInput.openrouter_request_started_at || originalInput.performance_timing?.openrouter_request_started_at || \"\");\nconst openrouter_elapsed_ms = Number.isFinite(requestStartedMs) ? Date.now() - requestStartedMs : \"\";\n\nfunction fallback(errorMessage) {\n  return {\n    reply_to_customer: \"Sorry, ami ekhon reply korte ektu problem face korchi. Admin team shortly check korbe.\",\n    detected_language: \"Banglish\",\n    intent: \"human_handover\",\n    confidence: \"low\",\n    matched_products: [],\n    selected_product: { product_id: \"\", product_name: \"\", sku: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", unit_price: 0, stock_status: \"unknown\" },\n    order_draft: { product_id: \"\", sku: \"\", product_name: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", quantity: 0, unit_price: 0, subtotal: 0, delivery_zone: \"\", delivery_charge: 0, total_amount: 0, customer_given_name: \"\", phone: \"\", full_address: \"\", district: \"\", area: \"\", payment_method: \"Cash on Delivery\" },\n    missing_fields: [],\n    order_stage: \"handover\",\n    should_create_order: false,\n    should_update_session: true,\n    should_create_handover: true,\n    handover_reason: \"ai_uncertain\",\n    session_update: { current_intent: \"human_handover\", interested_product_id: \"\", interested_product_name: \"\", cart_json: \"\", missing_fields: \"\", conversation_summary: \"AI response JSON parsing or validation failed.\" },\n    internal_note: errorMessage\n  };\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(rawContent);\n} catch (error) {\n  parsed = fallback(`OpenRouter JSON parse failed: ${error.message}`);\n}\n\nconst requiredKeys = [\"reply_to_customer\", \"detected_language\", \"intent\", \"confidence\", \"selected_product\", \"order_draft\", \"should_create_order\", \"should_update_session\", \"should_create_handover\", \"session_update\"];\nconst missing = requiredKeys.filter((key) => !(key in parsed));\nif (missing.length > 0) {\n  parsed = fallback(`AI JSON missing required keys: ${missing.join(\", \")}`);\n}\n\nparsed.reply_to_customer = String(parsed.reply_to_customer || \"Sorry, ekhon ektu technical problem hocche. Admin team shortly check korbe.\");\nparsed.should_create_order = parsed.should_create_order === true;\nparsed.should_update_session = parsed.should_update_session !== false;\nparsed.should_create_handover = parsed.should_create_handover === true;\n\nreturn [{ json: { ...originalInput, ai: parsed, reply_to_customer: parsed.reply_to_customer, performance_timing: { ...(originalInput.performance_timing || {}), openrouter_response_received_at: openrouterResponseReceivedAt, openrouter_elapsed_ms } } }];"
+      },
+      "id": "b12e0545-f6e1-4180-b161-ef073be4d7f7",
+      "name": "Parse and Validate AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11920,
+        832
+      ],
+      "notes": " v22: records OpenRouter response timing."
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || {};\nconst sessionUpdate = ai.session_update || {};\nconst draft = ai.order_draft || {};\n\nconst row = {\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_facebook_name: $json.customer_facebook_name || \"\",\n  detected_language: ai.detected_language || \"Banglish\",\n  current_intent: sessionUpdate.current_intent || ai.intent || \"unknown\",\n  interested_product_id: sessionUpdate.interested_product_id || ai.selected_product?.product_id || draft.product_id || \"\",\n  interested_product_name: sessionUpdate.interested_product_name || ai.selected_product?.product_name || draft.product_name || \"\",\n  cart_json: sessionUpdate.cart_json || (draft.product_id ? JSON.stringify(draft) : \"\"),\n  missing_fields: Array.isArray(ai.missing_fields) ? ai.missing_fields.join(\",\") : (sessionUpdate.missing_fields || \"\"),\n  last_customer_message: $json.customer_message || \"\",\n  last_ai_reply: ai.reply_to_customer || $json.reply_to_customer || \"\",\n  order_stage: ai.order_stage || \"browsing\",\n  updated_at: $json.current_datetime || new Date().toISOString(),\n  conversation_summary: sessionUpdate.conversation_summary || \"\"\n};\n\nreturn [{ json: { ...$json, conversation_session_row: row } }];"
+      },
+      "id": "5984eae0-8e66-44d6-ac9d-3cff17f211d3",
+      "name": "Prepare Conversation Session Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12144,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ConversationSessions",
+          "mode": "name",
+          "cachedResultName": "ConversationSessions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "facebook_user_id": "={{ $json.conversation_session_row.facebook_user_id }}",
+            "customer_facebook_name": "={{ $json.conversation_session_row.customer_facebook_name }}",
+            "detected_language": "={{ $json.conversation_session_row.detected_language }}",
+            "current_intent": "={{ $json.conversation_session_row.current_intent }}",
+            "interested_product_id": "={{ $json.conversation_session_row.interested_product_id }}",
+            "interested_product_name": "={{ $json.conversation_session_row.interested_product_name }}",
+            "cart_json": "={{ $json.conversation_session_row.cart_json }}",
+            "missing_fields": "={{ $json.conversation_session_row.missing_fields }}",
+            "last_customer_message": "={{ $json.conversation_session_row.last_customer_message }}",
+            "last_ai_reply": "={{ $json.conversation_session_row.last_ai_reply }}",
+            "order_stage": "={{ $json.conversation_session_row.order_stage }}",
+            "updated_at": "={{ $json.conversation_session_row.updated_at }}",
+            "conversation_summary": "={{ $json.conversation_session_row.conversation_summary }}"
+          },
+          "matchingColumns": [
+            "facebook_user_id"
+          ],
+          "schema": [
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_facebook_name",
+              "displayName": "customer_facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "detected_language",
+              "displayName": "detected_language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_intent",
+              "displayName": "current_intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "interested_product_id",
+              "displayName": "interested_product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "interested_product_name",
+              "displayName": "interested_product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cart_json",
+              "displayName": "cart_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "missing_fields",
+              "displayName": "missing_fields",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_customer_message",
+              "displayName": "last_customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_ai_reply",
+              "displayName": "last_ai_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_stage",
+              "displayName": "order_stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "conversation_summary",
+              "displayName": "conversation_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f9c50c05-037b-469f-ac00-a5168232a3dd",
+      "name": "Append or Update ConversationSessions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        12368,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Prepare Conversation Session Row\").first().json;\nreturn [\n  {\n    json: {\n      ...originalInput,\n      session_google_sheets_result: $json,\n      reply_to_customer: originalInput.ai?.reply_to_customer || originalInput.reply_to_customer || \"\"\n    }\n  }\n];"
+      },
+      "id": "0e526a27-4327-4108-aa66-3844dcc72960",
+      "name": "Restore Data After Session Save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12592,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || $json;\nconst draft = ai.order_draft || {};\nconst now = $json.current_datetime || new Date().toISOString();\nconst compact = (value) => String(value || \"\").trim();\n\nfunction timestampId(prefix) {\n  const d = new Date(now);\n  const pad = (n) => String(n).padStart(2, \"0\");\n  return `${prefix}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;\n}\n\nconst requiredOrderFields = [\"product_id\", \"sku\", \"product_name\", \"quantity\", \"unit_price\", \"subtotal\", \"delivery_charge\", \"total_amount\", \"phone\", \"full_address\", \"payment_method\"];\nconst missingOrderFields = requiredOrderFields.filter((field) => !compact(draft[field]) || (Number(draft[field]) === 0 && [\"quantity\", \"unit_price\", \"subtotal\", \"total_amount\"].includes(field)));\nconst canCreateOrder = ai.should_create_order === true && missingOrderFields.length === 0;\nconst orderId = canCreateOrder ? timestampId(\"ORD\") : \"\";\nconst handoverId = ai.should_create_handover === true ? timestampId(\"HO\") : \"\";\n\nconst orderRow = {\n  order_id: orderId,\n  created_at: now,\n  order_status: \"Pending\",\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_facebook_name: $json.customer_facebook_name || \"\",\n  customer_given_name: draft.customer_given_name || \"\",\n  phone: draft.phone || \"\",\n  full_address: draft.full_address || \"\",\n  district: draft.district || \"\",\n  area: draft.area || \"\",\n  delivery_zone: draft.delivery_zone || \"\",\n  product_id: draft.product_id || \"\",\n  sku: draft.sku || \"\",\n  product_name: draft.product_name || \"\",\n  brand_name: draft.brand_name || \"\",\n  category: draft.category || \"\",\n  size: draft.size || \"\",\n  color: draft.color || \"\",\n  quantity: draft.quantity || 0,\n  unit_price: draft.unit_price || 0,\n  subtotal: draft.subtotal || 0,\n  delivery_charge: draft.delivery_charge || 0,\n  total_amount: draft.total_amount || 0,\n  payment_method: draft.payment_method || \"Cash on Delivery\",\n  customer_language: ai.detected_language || \"\",\n  conversation_summary: ai.session_update?.conversation_summary || \"\",\n  admin_note: ai.internal_note || \"\",\n  last_customer_message: $json.customer_message || \"\",\n  confirmation_text: $json.customer_message || \"\"\n};\n\nconst handoverRow = {\n  handover_id: handoverId,\n  created_at: now,\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_name: $json.customer_facebook_name || \"\",\n  reason: ai.handover_reason || \"ai_uncertain\",\n  last_message: $json.customer_message || \"\",\n  ai_summary: ai.session_update?.conversation_summary || ai.internal_note || \"\",\n  status: \"open\",\n  admin_note: ai.internal_note || \"\"\n};\n\nreturn [{ json: { ...$json, can_create_order: canCreateOrder, order_validation_missing_fields: missingOrderFields, order_id: orderId, handover_id: handoverId, order_row: orderRow, handover_row: handoverRow } }];"
+      },
+      "id": "aa3b5515-108a-4f7f-8ee3-521e87b64a80",
+      "name": "Validate Order and Handover Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        12816,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.can_create_order }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "02f83ef7-d790-449d-b632-302d81b1e529",
+      "name": "IF Create Order",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        13040,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name",
+          "cachedResultName": "Orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_row.order_id }}",
+            "created_at": "={{ $json.order_row.created_at }}",
+            "order_status": "={{ $json.order_row.order_status }}",
+            "facebook_user_id": "={{ $json.order_row.facebook_user_id }}",
+            "customer_facebook_name": "={{ $json.order_row.customer_facebook_name }}",
+            "customer_given_name": "={{ $json.order_row.customer_given_name }}",
+            "phone": "={{ $json.order_row.phone }}",
+            "full_address": "={{ $json.order_row.full_address }}",
+            "district": "={{ $json.order_row.district }}",
+            "area": "={{ $json.order_row.area }}",
+            "delivery_zone": "={{ $json.order_row.delivery_zone }}",
+            "product_id": "={{ $json.order_row.product_id }}",
+            "sku": "={{ $json.order_row.sku }}",
+            "product_name": "={{ $json.order_row.product_name }}",
+            "brand_name": "={{ $json.order_row.brand_name }}",
+            "category": "={{ $json.order_row.category }}",
+            "size": "={{ $json.order_row.size }}",
+            "color": "={{ $json.order_row.color }}",
+            "quantity": "={{ $json.order_row.quantity }}",
+            "unit_price": "={{ $json.order_row.unit_price }}",
+            "subtotal": "={{ $json.order_row.subtotal }}",
+            "delivery_charge": "={{ $json.order_row.delivery_charge }}",
+            "total_amount": "={{ $json.order_row.total_amount }}",
+            "payment_method": "={{ $json.order_row.payment_method }}",
+            "customer_language": "={{ $json.order_row.customer_language }}",
+            "conversation_summary": "={{ $json.order_row.conversation_summary }}",
+            "admin_note": "={{ $json.order_row.admin_note }}",
+            "last_customer_message": "={{ $json.order_row.last_customer_message }}",
+            "confirmation_text": "={{ $json.order_row.confirmation_text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order_status",
+              "displayName": "order_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_facebook_name",
+              "displayName": "customer_facebook_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_given_name",
+              "displayName": "customer_given_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "full_address",
+              "displayName": "full_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "district",
+              "displayName": "district",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "area",
+              "displayName": "area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "delivery_zone",
+              "displayName": "delivery_zone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_id",
+              "displayName": "product_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "brand_name",
+              "displayName": "brand_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "size",
+              "displayName": "size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "color",
+              "displayName": "color",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subtotal",
+              "displayName": "subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "delivery_charge",
+              "displayName": "delivery_charge",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_method",
+              "displayName": "payment_method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_language",
+              "displayName": "customer_language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "conversation_summary",
+              "displayName": "conversation_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "admin_note",
+              "displayName": "admin_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_customer_message",
+              "displayName": "last_customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confirmation_text",
+              "displayName": "confirmation_text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_message",
+              "displayName": "customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "image_urls",
+              "displayName": "image_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "current_datetime",
+              "displayName": "current_datetime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai",
+              "displayName": "ai",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "can_create_order",
+              "displayName": "can_create_order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "order_validation_missing_fields",
+              "displayName": "order_validation_missing_fields",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "handover_id",
+              "displayName": "handover_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "final_reply_to_customer",
+              "displayName": "final_reply_to_customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1a01e47e-6e8f-4a7d-b077-78fc1f9d5cb7",
+      "name": "Append Confirmed Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        13488,
+        736
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Validate Order and Handover Decision\").first().json;\nconst lang = originalInput.ai?.detected_language || \"Banglish\";\nlet reply;\nif (lang === \"Bangla\") {\n  reply = `ধন্যবাদ! আপনার অর্ডার কনফার্ম হয়েছে। Order ID: ${originalInput.order_id}। ডেলিভারি আপডেট আমাদের টিম জানাবে।`;\n} else if (lang === \"English\") {\n  reply = `Thank you! Your order is confirmed. Order ID: ${originalInput.order_id}. Our team will update you about delivery.`;\n} else {\n  reply = `Thank you! Apnar order confirm hoyeche. Order ID: ${originalInput.order_id}. Delivery update amader team janabe.`;\n}\nreturn [{ json: { ...originalInput, order_google_sheets_result: $json, reply_to_customer: reply } }];"
+      },
+      "id": "dc4af0b8-179c-4a95-b761-707b06fc1f9b",
+      "name": "Final Order Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13712,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.ai.should_create_handover }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "a4297160-bfa9-4607-9a17-2118e3e036dd",
+      "name": "IF Create Handover",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        13264,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HumanHandover",
+          "mode": "name",
+          "cachedResultName": "HumanHandover"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "handover_id": "={{ $json.handover_row.handover_id }}",
+            "created_at": "={{ $json.handover_row.created_at }}",
+            "facebook_user_id": "={{ $json.handover_row.facebook_user_id }}",
+            "customer_name": "={{ $json.handover_row.customer_name }}",
+            "reason": "={{ $json.handover_row.reason }}",
+            "last_message": "={{ $json.handover_row.last_message }}",
+            "ai_summary": "={{ $json.handover_row.ai_summary }}",
+            "status": "={{ $json.handover_row.status }}",
+            "admin_note": "={{ $json.handover_row.admin_note }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "handover_id",
+              "displayName": "handover_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_message",
+              "displayName": "last_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "admin_note",
+              "displayName": "admin_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f4090547-5ca8-4177-b95b-b12252df3f0e",
+      "name": "Append Human Handover",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        13488,
+        928
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Validate Order and Handover Decision\").first().json;\nreturn [{ json: { ...originalInput, google_sheets_result: $json, reply_to_customer: originalInput.ai?.reply_to_customer || originalInput.reply_to_customer || \"\" } }];"
+      },
+      "id": "a720741e-31d8-4e23-b1a6-45d91cf72ca0",
+      "name": "Return AI Reply Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13712,
+        992
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/me/messages?access_token=PASTE_FACEBOOK_PAGE_ACCESS_TOKEN_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $json.facebook_user_id }, message: { text: $json.reply_to_customer || \"\" }, messaging_type: \"RESPONSE\" }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a330a960-6709-4f5a-b607-3e95b3628c91",
+      "name": "Send Facebook Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        14384,
+        896
+      ],
+      "notes": "v4 fix: JSON.stringify Facebook body so multiline replies, Bangla text, and emoji are escaped safely."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "options": {}
+      },
+      "id": "685d97e2-e04e-4ae3-917a-83f00b301cf8",
+      "name": "Read MessageBuffer Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        6992,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v6: read existing per-user buffer row. Always output so empty buffer sheet does not stop workflow."
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $(\"Normalize Messenger Text and Image Message\").first().json;\nconst rows = $items(\"Read MessageBuffer Sheet\")\n  .map((item) => item.json)\n  .filter((row) => Object.keys(row || {}).length > 0);\n\nconst now = new Date();\nconst nowIso = now.toISOString();\nconst userId = String(incoming.facebook_user_id || \"\");\nconst messageId = String(incoming.message_id || (userId + \"-\" + now.getTime()));\n\nconst existing = rows.find((row) => {\n  const sameUser = String(row.facebook_user_id || \"\") === userId;\n  const status = String(row.status || \"\").toLowerCase();\n  return sameUser && (status === \"buffering\" || status === \"processing\");\n}) || {};\n\nfunction parseJsonArray(value) {\n  if (Array.isArray(value)) return value;\n  if (!value) return [];\n  try {\n    const parsed = JSON.parse(value);\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (error) {\n    return [];\n  }\n}\n\nfunction pushUnique(array, value) {\n  const text = String(value || \"\").trim();\n  if (text && !array.includes(text)) array.push(text);\n}\n\nconst messageIds = parseJsonArray(existing.message_ids_json);\nconst imageUrls = parseJsonArray(existing.image_urls_json);\nconst rawMessages = parseJsonArray(existing.raw_messages_json);\nlet combinedText = String(existing.combined_customer_message || \"\").trim();\n\nif (!messageIds.includes(messageId)) {\n  messageIds.push(messageId);\n  if (incoming.customer_message) {\n    combinedText = combinedText ? combinedText + \"\\n\" + incoming.customer_message : incoming.customer_message;\n  }\n  for (const url of Array.isArray(incoming.image_urls) ? incoming.image_urls : []) {\n    pushUnique(imageUrls, url);\n  }\n  rawMessages.push({\n    message_id: messageId,\n    customer_message: incoming.customer_message || \"\",\n    normalized_customer_message: incoming.customer_message || \"\",\n    normalized_text_sources: Array.isArray(incoming.normalized_text_sources) ? incoming.normalized_text_sources : [],\n    message_type: incoming.message_type || \"text\",\n    image_urls: Array.isArray(incoming.image_urls) ? incoming.image_urls : [],\n    event_timestamp: incoming.event_timestamp || \"\",\n    received_at: nowIso\n  });\n}\n\nlet messageType = \"text\";\nif (combinedText && imageUrls.length > 0) messageType = \"text_and_image\";\nelse if (!combinedText && imageUrls.length > 0) messageType = \"image\";\n\nconst textOnlyBufferDelayMs = 8000;\nconst imageBufferDelayMs = 10000;\nconst bufferDelayMs = messageType === \"text\" ? textOnlyBufferDelayMs : imageBufferDelayMs;\nconst processingAfter = new Date(now.getTime() + bufferDelayMs).toISOString();\n\nconst bufferRow = {\n  buffer_id: existing.buffer_id || (\"BUF-\" + userId),\n  facebook_user_id: userId,\n  page_id: incoming.page_id || existing.page_id || \"\",\n  latest_message_id: messageId,\n  processing_message_id: \"\",\n  message_ids_json: JSON.stringify(messageIds),\n  combined_customer_message: combinedText,\n  image_urls_json: JSON.stringify(imageUrls),\n  message_type: messageType,\n  first_received_at: existing.first_received_at || nowIso,\n  last_received_at: nowIso,\n  status: \"buffering\",\n  processing_after: processingAfter,\n  processing_started_at: \"\",\n  processed_at: \"\",\n  raw_messages_json: JSON.stringify(rawMessages)\n};\n\nconst performanceTiming = {\n  ...($json.performance_timing || incoming.performance_timing || {}),\n  webhook_received_at: incoming.current_datetime || incoming.event_timestamp || nowIso,\n  buffer_row_built_at: nowIso,\n  buffer_delay_ms: bufferDelayMs,\n  buffer_message_type: messageType,\n  buffer_message_count: messageIds.length,\n  buffer_image_count: imageUrls.length,\n  processing_after: processingAfter\n};\n\nreturn [{ json: { ...incoming, current_message_id: messageId, message_buffer_delay_ms: bufferDelayMs, message_buffer_row: bufferRow, performance_timing: performanceTiming } }];"
+      },
+      "id": "af96bb8e-ed6c-42e1-b62e-abc60d74a4a6",
+      "name": "Build MessageBuffer Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7216,
+        896
+      ],
+      "notes": "v22: adaptive buffer delay. Text-only waits 3s; image/text+image waits 10s. Adds performance_timing fields."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "buffer_id": "={{ $json.message_buffer_row.buffer_id }}",
+            "facebook_user_id": "={{ $json.message_buffer_row.facebook_user_id }}",
+            "page_id": "={{ $json.message_buffer_row.page_id }}",
+            "latest_message_id": "={{ $json.message_buffer_row.latest_message_id }}",
+            "processing_message_id": "={{ $json.message_buffer_row.processing_message_id }}",
+            "message_ids_json": "={{ $json.message_buffer_row.message_ids_json }}",
+            "combined_customer_message": "={{ $json.message_buffer_row.combined_customer_message }}",
+            "image_urls_json": "={{ $json.message_buffer_row.image_urls_json }}",
+            "message_type": "={{ $json.message_buffer_row.message_type }}",
+            "first_received_at": "={{ $json.message_buffer_row.first_received_at }}",
+            "last_received_at": "={{ $json.message_buffer_row.last_received_at }}",
+            "status": "={{ $json.message_buffer_row.status }}",
+            "processing_after": "={{ $json.message_buffer_row.processing_after }}",
+            "processing_started_at": "={{ $json.message_buffer_row.processing_started_at }}",
+            "processed_at": "={{ $json.message_buffer_row.processed_at }}",
+            "raw_messages_json": "={{ $json.message_buffer_row.raw_messages_json }}"
+          },
+          "matchingColumns": [
+            "facebook_user_id"
+          ],
+          "schema": [
+            {
+              "id": "buffer_id",
+              "displayName": "buffer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latest_message_id",
+              "displayName": "latest_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_message_id",
+              "displayName": "processing_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_ids_json",
+              "displayName": "message_ids_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "combined_customer_message",
+              "displayName": "combined_customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "image_urls_json",
+              "displayName": "image_urls_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_received_at",
+              "displayName": "first_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_received_at",
+              "displayName": "last_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_after",
+              "displayName": "processing_after",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_started_at",
+              "displayName": "processing_started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "raw_messages_json",
+              "displayName": "raw_messages_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ebb34341-3cd1-4444-8ac6-b30593e1361d",
+      "name": "Append or Update MessageBuffer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        7440,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v6: upsert buffer row by facebook_user_id."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Build MessageBuffer Row\").first().json;\nreturn [{ json: { ...originalInput, message_buffer_google_sheets_result: $json } }];"
+      },
+      "id": "7e827cd7-e58b-4918-b8e6-cc23c8c994ac",
+      "name": "Restore Data After MessageBuffer Upsert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7664,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const delayMs = Number($json.message_buffer_delay_ms || $json.performance_timing?.buffer_delay_ms || 8000);\nawait new Promise((resolve) => setTimeout(resolve, delayMs));\nreturn [{ json: $json }];"
+      },
+      "id": "ee15766e-8e40-4dc0-83bd-a18c5e8f8ff6",
+      "name": "Delay 10 Seconds for More Messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7888,
+        896
+      ],
+      "notes": "v22: adaptive Code-node delay uses message_buffer_delay_ms from Build MessageBuffer Row. Node name is legacy."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "options": {}
+      },
+      "id": "87161f3e-555e-430b-ac1e-d8b6bc727a60",
+      "name": "Read MessageBuffer Sheet After Wait",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        8112,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v6: re-read buffer to see whether this execution is still latest."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Restore Data After MessageBuffer Upsert\").first().json;\nconst rows = $items(\"Read MessageBuffer Sheet After Wait\")\n  .map((item) => item.json)\n  .filter((row) => Object.keys(row || {}).length > 0);\nconst userId = String(originalInput.facebook_user_id || \"\");\nconst currentMessageId = String(originalInput.current_message_id || originalInput.message_id || \"\");\nconst buffer = rows.find((row) => String(row.facebook_user_id || \"\") === userId && String(row.status || \"\") === \"buffering\");\n\nif (!buffer || String(buffer.latest_message_id || \"\") !== currentMessageId) {\n  return [];\n}\n\nconst processingAfterMs = Date.parse(buffer.processing_after || \"\");\nif (Number.isFinite(processingAfterMs) && Date.now() < processingAfterMs) {\n  return [];\n}\n\nfunction parseJsonArray(value) {\n  if (Array.isArray(value)) return value;\n  if (!value) return [];\n  try {\n    const parsed = JSON.parse(value);\n    return Array.isArray(parsed) ? parsed : [];\n  } catch (error) {\n    return [];\n  }\n}\n\nfunction uniqueNonEmpty(values) {\n  const output = [];\n  for (const value of values) {\n    const text = String(value || \"\").trim();\n    if (text && !output.includes(text)) output.push(text);\n  }\n  return output;\n}\n\nconst rawMessages = parseJsonArray(buffer.raw_messages_json);\nconst rawTextParts = [];\nconst rawImageUrls = [];\nfor (const message of rawMessages) {\n  rawTextParts.push(message.customer_message || message.normalized_customer_message || \"\");\n  for (const url of Array.isArray(message.image_urls) ? message.image_urls : []) {\n    rawImageUrls.push(url);\n  }\n}\n\nlet combinedText = String(buffer.combined_customer_message || \"\").trim();\nlet recoveredCustomerMessageFromRawJson = false;\nif (!combinedText) {\n  const recoveredText = uniqueNonEmpty(rawTextParts).join(\"\\n\").trim();\n  if (recoveredText) {\n    combinedText = recoveredText;\n    recoveredCustomerMessageFromRawJson = true;\n  }\n}\n\nlet imageUrls = parseJsonArray(buffer.image_urls_json).filter(Boolean);\nif (imageUrls.length === 0 && rawImageUrls.length > 0) {\n  imageUrls = uniqueNonEmpty(rawImageUrls);\n}\n\nconst messageIds = parseJsonArray(buffer.message_ids_json).filter(Boolean);\nlet messageType = String(buffer.message_type || \"text\");\nconst originalMessageType = messageType;\nif (combinedText && imageUrls.length > 0) messageType = \"text_and_image\";\nelse if (!combinedText && imageUrls.length > 0) messageType = \"image\";\nelse messageType = \"text\";\nconst recoveredMessageTypeFromRawJson = originalMessageType !== messageType;\n\nconst processingStartedAt = new Date().toISOString();\nconst firstReceivedMs = Date.parse(buffer.first_received_at || originalInput.current_datetime || \"\");\nconst actualBufferWaitMs = Number.isFinite(firstReceivedMs) ? Date.now() - firstReceivedMs : \"\";\nconst processingRow = {\n  buffer_id: buffer.buffer_id || (\"BUF-\" + userId),\n  facebook_user_id: userId,\n  page_id: buffer.page_id || originalInput.page_id || \"\",\n  latest_message_id: buffer.latest_message_id || currentMessageId,\n  processing_message_id: currentMessageId,\n  message_ids_json: JSON.stringify(messageIds),\n  combined_customer_message: combinedText,\n  image_urls_json: JSON.stringify(imageUrls),\n  message_type: messageType,\n  first_received_at: buffer.first_received_at || \"\",\n  last_received_at: buffer.last_received_at || \"\",\n  status: \"processing\",\n  processing_after: buffer.processing_after || \"\",\n  processing_started_at: processingStartedAt,\n  processed_at: \"\",\n  raw_messages_json: JSON.stringify(rawMessages)\n};\n\nconst performanceTiming = {\n  ...(originalInput.performance_timing || {}),\n  buffer_released_at: processingStartedAt,\n  actual_buffer_wait_ms: actualBufferWaitMs,\n  combined_message_count: messageIds.length,\n  combined_image_count: imageUrls.length,\n  released_message_type: messageType\n};\n\nreturn [\n  {\n    json: {\n      ...originalInput,\n      customer_message: combinedText,\n      message_type: messageType,\n      image_urls: imageUrls,\n      message_id: buffer.latest_message_id || currentMessageId,\n      combined_message_ids: messageIds,\n      combined_message_count: messageIds.length,\n      raw_buffered_messages: rawMessages,\n      recovered_customer_message_from_raw_json: recoveredCustomerMessageFromRawJson,\n      recovered_message_type_from_raw_json: recoveredMessageTypeFromRawJson,\n      message_buffer_row: processingRow,\n      processing_message_id: currentMessageId,\n      performance_timing: performanceTiming\n    }\n  }\n];"
+      },
+      "id": "cf408259-82fd-41fb-8363-9541bb17ba28",
+      "name": "Claim Latest MessageBuffer Batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8336,
+        896
+      ],
+      "notes": "v22: preserves v21/v19 buffer release behavior and adds performance_timing for actual buffer wait."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "buffer_id": "={{ $json.message_buffer_row.buffer_id }}",
+            "facebook_user_id": "={{ $json.message_buffer_row.facebook_user_id }}",
+            "page_id": "={{ $json.message_buffer_row.page_id }}",
+            "latest_message_id": "={{ $json.message_buffer_row.latest_message_id }}",
+            "processing_message_id": "={{ $json.message_buffer_row.processing_message_id }}",
+            "message_ids_json": "={{ $json.message_buffer_row.message_ids_json }}",
+            "combined_customer_message": "={{ $json.message_buffer_row.combined_customer_message }}",
+            "image_urls_json": "={{ $json.message_buffer_row.image_urls_json }}",
+            "message_type": "={{ $json.message_buffer_row.message_type }}",
+            "first_received_at": "={{ $json.message_buffer_row.first_received_at }}",
+            "last_received_at": "={{ $json.message_buffer_row.last_received_at }}",
+            "status": "={{ $json.message_buffer_row.status }}",
+            "processing_after": "={{ $json.message_buffer_row.processing_after }}",
+            "processing_started_at": "={{ $json.message_buffer_row.processing_started_at }}",
+            "processed_at": "={{ $json.message_buffer_row.processed_at }}",
+            "raw_messages_json": "={{ $json.message_buffer_row.raw_messages_json }}"
+          },
+          "matchingColumns": [
+            "facebook_user_id"
+          ],
+          "schema": [
+            {
+              "id": "buffer_id",
+              "displayName": "buffer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latest_message_id",
+              "displayName": "latest_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_message_id",
+              "displayName": "processing_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_ids_json",
+              "displayName": "message_ids_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "combined_customer_message",
+              "displayName": "combined_customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "image_urls_json",
+              "displayName": "image_urls_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_received_at",
+              "displayName": "first_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_received_at",
+              "displayName": "last_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_after",
+              "displayName": "processing_after",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_started_at",
+              "displayName": "processing_started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "raw_messages_json",
+              "displayName": "raw_messages_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "99455ae1-1194-43ae-93ea-82e6af4a26ab",
+      "name": "Mark MessageBuffer Processing",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        8560,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v8: write processing lock before safety delay."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Claim Latest MessageBuffer Batch\").first().json;\nreturn [{ json: { ...originalInput, message_buffer_processing_result: $json } }];"
+      },
+      "id": "0b2cf377-94a3-4648-9db1-d0bfeb22bd20",
+      "name": "Restore Data After MessageBuffer Processing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8784,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "await new Promise((resolve) => setTimeout(resolve, 1000));\nreturn [{ json: { ...$json, performance_timing: { ...($json.performance_timing || {}), lock_safety_delay_ms: 1000, lock_safety_delay_finished_at: new Date().toISOString() } } }];"
+      },
+      "id": "09247496-29dc-4397-ab47-373ff7d6ab00",
+      "name": "Delay 2 Seconds Before AI Processing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9008,
+        896
+      ],
+      "notes": "v22: reduced lock safety delay from 2s to 1s and records timing."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "options": {}
+      },
+      "id": "e40f0270-b9cc-4b12-9e76-7f05801c3dd0",
+      "name": "Read MessageBuffer Sheet After Lock",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        9232,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v8: verify no newer message arrived after processing lock."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Restore Data After MessageBuffer Processing\").first().json;\nconst rows = $items(\"Read MessageBuffer Sheet After Lock\")\n  .map((item) => item.json)\n  .filter((row) => Object.keys(row || {}).length > 0);\nconst userId = String(originalInput.facebook_user_id || \"\");\nconst processingMessageId = String(originalInput.processing_message_id || originalInput.message_id || \"\");\nconst buffer = rows.find((row) => String(row.facebook_user_id || \"\") === userId);\n\nif (!buffer) return [];\nif (String(buffer.status || \"\") !== \"processing\") return [];\nif (String(buffer.processing_message_id || \"\") !== processingMessageId) return [];\nif (String(buffer.latest_message_id || \"\") !== processingMessageId) return [];\n\nreturn [{ json: originalInput }];"
+      },
+      "id": "93f211c6-17f4-4368-8336-64a42ac14eb7",
+      "name": "Verify MessageBuffer Processing Lock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        9456,
+        896
+      ],
+      "notes": "v8: only the execution that still owns latest processing lock may call AI."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Verify MessageBuffer Processing Lock\").first().json;\nconst imageCheck = (() => {\n  try { return $(\"Check If Product Image Should Be Sent\").first().json; } catch (error) { return {}; }\n})();\nconst row = originalInput.message_buffer_row || {};\nconst processedAt = new Date().toISOString();\nconst processedRow = {\n  ...row,\n  status: \"processed\",\n  processed_at: processedAt\n};\nreturn [{ json: { ...originalInput, ...imageCheck, facebook_send_result: $json, message_buffer_row: processedRow } }];"
+      },
+      "id": "e7984d07-dedf-466b-899d-aba3157d5af8",
+      "name": "Prepare MessageBuffer Processed Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        15504,
+        896
+      ],
+      "notes": "v8: after Facebook reply, mark the buffer processed."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "buffer_id": "={{ $json.message_buffer_row.buffer_id }}",
+            "facebook_user_id": "={{ $json.message_buffer_row.facebook_user_id }}",
+            "page_id": "={{ $json.message_buffer_row.page_id }}",
+            "latest_message_id": "={{ $json.message_buffer_row.latest_message_id }}",
+            "processing_message_id": "={{ $json.message_buffer_row.processing_message_id }}",
+            "message_ids_json": "={{ $json.message_buffer_row.message_ids_json }}",
+            "combined_customer_message": "={{ $json.message_buffer_row.combined_customer_message }}",
+            "image_urls_json": "={{ $json.message_buffer_row.image_urls_json }}",
+            "message_type": "={{ $json.message_buffer_row.message_type }}",
+            "first_received_at": "={{ $json.message_buffer_row.first_received_at }}",
+            "last_received_at": "={{ $json.message_buffer_row.last_received_at }}",
+            "status": "={{ $json.message_buffer_row.status }}",
+            "processing_after": "={{ $json.message_buffer_row.processing_after }}",
+            "processing_started_at": "={{ $json.message_buffer_row.processing_started_at }}",
+            "processed_at": "={{ $json.message_buffer_row.processed_at }}",
+            "raw_messages_json": "={{ $json.message_buffer_row.raw_messages_json }}"
+          },
+          "matchingColumns": [
+            "facebook_user_id"
+          ],
+          "schema": [
+            {
+              "id": "buffer_id",
+              "displayName": "buffer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "facebook_user_id",
+              "displayName": "facebook_user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "page_id",
+              "displayName": "page_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "latest_message_id",
+              "displayName": "latest_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_message_id",
+              "displayName": "processing_message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_ids_json",
+              "displayName": "message_ids_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "combined_customer_message",
+              "displayName": "combined_customer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "image_urls_json",
+              "displayName": "image_urls_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message_type",
+              "displayName": "message_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "first_received_at",
+              "displayName": "first_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_received_at",
+              "displayName": "last_received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_after",
+              "displayName": "processing_after",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processing_started_at",
+              "displayName": "processing_started_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "raw_messages_json",
+              "displayName": "raw_messages_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2dc4a111-cbc5-492a-ac4f-87dcd79fcd9c",
+      "name": "Mark MessageBuffer Processed After Reply",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        15728,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v8: final buffer status update after reply is sent."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Verify MessageBuffer Before Facebook Reply\").first().json;\nconst textSendResult = $json;\n\nreturn [\n  {\n    json: {\n      ...originalInput,\n      text_facebook_send_result: textSendResult,\n      should_send_product_image: false,\n      product_image_url: \"\",\n      product_image_name: \"\",\n      reply_to_customer: originalInput.reply_to_customer || originalInput.ai?.reply_to_customer || \"\"\n    }\n  }\n];"
+      },
+      "id": "69ef7ad5-9925-485e-a66e-b68e23858bf3",
+      "name": "Check If Product Image Should Be Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14608,
+        896
+      ],
+      "notes": "v15: separate Messenger image attachment sending is disabled. AI may include matched Products.image_url as text in reply_to_customer."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.should_send_product_image }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "8120fcfe-fac7-457b-97ae-136d49ed5403",
+      "name": "IF Send Product Image",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        14832,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/me/messages?access_token=PASTE_FACEBOOK_PAGE_ACCESS_TOKEN_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: { id: $json.facebook_user_id }, message: { attachment: { type: \"image\", payload: { url: $json.product_image_url, is_reusable: true } } }, messaging_type: \"RESPONSE\" }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "3e427cb2-b40b-4d70-8ce1-8af8e1625843",
+      "name": "Send Facebook Product Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        15056,
+        832
+      ],
+      "notes": "v9: sends Products.image_url as Messenger image attachment after text reply."
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Check If Product Image Should Be Sent\").first().json;\nreturn [{ json: { ...originalInput, image_facebook_send_result: $json } }];"
+      },
+      "id": "d385aaa4-4a14-4227-924d-cb21e5aacdcf",
+      "name": "Restore Data After Product Image Send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        15280,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const imageUrls = Array.isArray($json.ai_input_object?.image_urls) ? $json.ai_input_object.image_urls : [];\nconst hasImage = imageUrls.length > 0;\nconst textModel = String($json.openrouter_text_model_id || \"\").trim();\nconst visionModel = String($json.openrouter_vision_model_id || \"\").trim();\nconst visionMissing = !visionModel || visionModel === \"PASTE_OPENROUTER_VISION_MODEL_ID_HERE\";\nconst textMissing = !textModel || textModel === \"PASTE_OPENROUTER_TEXT_MODEL_ID_HERE\";\n\nfunction detectFallbackLanguage(text) {\n  const value = String(text || \"\");\n  const banglaChars = (value.match(/[\\u0980-\\u09FF]/g) || []).length;\n  const latinChars = (value.match(/[A-Za-z]/g) || []).length;\n  if (banglaChars > latinChars) return \"Bangla\";\n  if (latinChars > 0) return \"English\";\n  if (banglaChars > 0) return \"Bangla\";\n  return \"Banglish\";\n}\n\nfunction imageFallback(language) {\n  if (language === \"Bangla\") {\n    return \"ছবিটা এখন প্রসেস করতে সমস্যা হচ্ছে। প্রোডাক্টের নাম লিখে পাঠালে আমি দাম/অ্যাভেইলেবিলিটি চেক করে জানাতে পারবো।\";\n  }\n  if (language === \"English\") {\n    return \"I’m having trouble processing the image right now. Please type the product name and I can check price/availability for you.\";\n  }\n  return \"Image ta process korte ekhon problem hocche. Product name ta likhe pathale ami price/availability check kore bolte parbo.\";\n}\n\nif (hasImage && visionMissing) {\n  const language = detectFallbackLanguage($json.customer_message || $json.ai_input_object?.customer_message || \"\");\n  const reply = imageFallback(language);\n  return [\n    {\n      json: {\n        ...$json,\n        skip_openrouter: true,\n        openrouter_model_type: \"vision_missing_fallback\",\n        ai: {\n          reply_to_customer: reply,\n          detected_language: language,\n          intent: \"product_inquiry\",\n          confidence: \"low\",\n          matched_products: [],\n          selected_product: { product_id: \"\", product_name: \"\", sku: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", unit_price: 0, stock_status: \"unknown\" },\n          order_draft: { product_id: \"\", sku: \"\", product_name: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", quantity: 0, unit_price: 0, subtotal: 0, delivery_zone: \"\", delivery_charge: 0, total_amount: 0, customer_given_name: \"\", phone: \"\", full_address: \"\", district: \"\", area: \"\", payment_method: \"Cash on Delivery\" },\n          missing_fields: [],\n          order_stage: \"browsing\",\n          should_create_order: false,\n          should_update_session: true,\n          should_create_handover: false,\n          handover_reason: \"\",\n          session_update: { current_intent: \"product_inquiry\", interested_product_id: \"\", interested_product_name: \"\", cart_json: \"\", missing_fields: \"\", conversation_summary: \"Image message could not be processed because no vision model is configured.\" },\n          internal_note: \"Vision model missing or placeholder value still configured.\"\n        },\n        reply_to_customer: reply\n      }\n    }\n  ];\n}\n\nif (!hasImage && textMissing) {\n  throw new Error(\"OpenRouter text model is missing. Replace PASTE_OPENROUTER_TEXT_MODEL_ID_HERE in node 'Attach System Prompt and Model IDs'.\");\n}\n\nreturn [\n  {\n    json: {\n      ...$json,\n      skip_openrouter: false,\n      openrouter_model_type: hasImage ? \"vision\" : \"text\",\n      openrouter_model_id: hasImage ? visionModel : textModel\n    }\n  }\n];"
+      },
+      "id": "5d14c5d1-7651-4a85-a472-5196eded26f2",
+      "name": "Choose OpenRouter Text or Vision Model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11024,
+        896
+      ],
+      "notes": "v10: chooses text model for text-only and vision model for image/text+image. Returns safe fallback if image arrives but vision model is not configured."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.skip_openrouter }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "d5bd3dbf-8d86-4bc3-aa7a-42a566a5d1d5",
+      "name": "IF Skip OpenRouter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        11248,
+        896
+      ],
+      "notes": "v10: true branch uses safe fallback AI; false branch calls OpenRouter."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MessageBuffer",
+          "mode": "name",
+          "cachedResultName": "MessageBuffer"
+        },
+        "options": {}
+      },
+      "id": "0759002d-6098-4711-83a0-2bcf8b271103",
+      "name": "Read MessageBuffer Sheet Before Reply",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        13936,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Ye1WitLW7PGa43",
+          "name": "Thinktive_FbMessengerSheet"
+        }
+      },
+      "notes": "v8: verify no newer message arrived after processing lock."
+    },
+    {
+      "parameters": {
+        "jsCode": "let originalInput = {};\ntry {\n  originalInput = $(\"Final Order Reply\").first().json;\n} catch (error) {}\nif (!originalInput || !originalInput.facebook_user_id) {\n  try {\n    originalInput = $(\"Return AI Reply Only\").first().json;\n  } catch (error) {}\n}\nif (!originalInput || !originalInput.facebook_user_id) return [];\n\nconst rows = $items(\"Read MessageBuffer Sheet Before Reply\")\n  .map((item) => item.json)\n  .filter((row) => Object.keys(row || {}).length > 0);\nconst userId = String(originalInput.facebook_user_id || \"\");\nconst processingMessageId = String(originalInput.processing_message_id || originalInput.message_id || \"\");\nconst buffer = rows.find((row) => String(row.facebook_user_id || \"\") === userId);\n\nif (!buffer) return [];\nif (String(buffer.status || \"\") !== \"processing\") return [];\nif (String(buffer.processing_message_id || \"\") !== processingMessageId) return [];\nif (String(buffer.latest_message_id || \"\") !== processingMessageId) return [];\n\nreturn [{ json: originalInput }];"
+      },
+      "id": "ab1e2ae4-f1ac-4ee2-ae92-0b79f04c8a06",
+      "name": "Verify MessageBuffer Before Facebook Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14160,
+        896
+      ],
+      "notes": "v13: final guard. Stops stale AI replies if a newer customer message arrived while OpenRouter/order logic was running."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "POST Facebook Message Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 to Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalize Messenger Text and Image Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Messenger Text and Image Message": {
+      "main": [
+        [
+          {
+            "node": "Read MessageBuffer Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Products Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read Settings Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read FAQ Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read FAQ Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read ConversationSessions Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ConversationSessions Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build AI Context Object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Context Object": {
+      "main": [
+        [
+          {
+            "node": "Attach System Prompt and Model IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build OpenRouter Request": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter Chat Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Completion": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Validate AI JSON": {
+      "main": [
+        [
+          {
+            "node": "Prepare Conversation Session Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Conversation Session Row": {
+      "main": [
+        [
+          {
+            "node": "Append or Update ConversationSessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or Update ConversationSessions": {
+      "main": [
+        [
+          {
+            "node": "Restore Data After Session Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Data After Session Save": {
+      "main": [
+        [
+          {
+            "node": "Validate Order and Handover Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Order and Handover Decision": {
+      "main": [
+        [
+          {
+            "node": "IF Create Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Create Order": {
+      "main": [
+        [
+          {
+            "node": "Append Confirmed Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Create Handover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Confirmed Order": {
+      "main": [
+        [
+          {
+            "node": "Final Order Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Order Reply": {
+      "main": [
+        [
+          {
+            "node": "Read MessageBuffer Sheet Before Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Create Handover": {
+      "main": [
+        [
+          {
+            "node": "Append Human Handover",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return AI Reply Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Human Handover": {
+      "main": [
+        [
+          {
+            "node": "Return AI Reply Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return AI Reply Only": {
+      "main": [
+        [
+          {
+            "node": "Read MessageBuffer Sheet Before Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read MessageBuffer Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build MessageBuffer Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build MessageBuffer Row": {
+      "main": [
+        [
+          {
+            "node": "Append or Update MessageBuffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or Update MessageBuffer": {
+      "main": [
+        [
+          {
+            "node": "Restore Data After MessageBuffer Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Data After MessageBuffer Upsert": {
+      "main": [
+        [
+          {
+            "node": "Delay 10 Seconds for More Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read MessageBuffer Sheet After Wait": {
+      "main": [
+        [
+          {
+            "node": "Claim Latest MessageBuffer Batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Latest MessageBuffer Batch": {
+      "main": [
+        [
+          {
+            "node": "Mark MessageBuffer Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark MessageBuffer Processing": {
+      "main": [
+        [
+          {
+            "node": "Restore Data After MessageBuffer Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Data After MessageBuffer Processing": {
+      "main": [
+        [
+          {
+            "node": "Delay 2 Seconds Before AI Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delay 2 Seconds Before AI Processing": {
+      "main": [
+        [
+          {
+            "node": "Read MessageBuffer Sheet After Lock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read MessageBuffer Sheet After Lock": {
+      "main": [
+        [
+          {
+            "node": "Verify MessageBuffer Processing Lock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify MessageBuffer Processing Lock": {
+      "main": [
+        [
+          {
+            "node": "Read Products Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Facebook Reply": {
+      "main": [
+        [
+          {
+            "node": "Check If Product Image Should Be Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare MessageBuffer Processed Row": {
+      "main": [
+        [
+          {
+            "node": "Mark MessageBuffer Processed After Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Product Image Should Be Sent": {
+      "main": [
+        [
+          {
+            "node": "IF Send Product Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Send Product Image": {
+      "main": [
+        [
+          {
+            "node": "Send Facebook Product Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare MessageBuffer Processed Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Facebook Product Image": {
+      "main": [
+        [
+          {
+            "node": "Restore Data After Product Image Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Data After Product Image Send": {
+      "main": [
+        [
+          {
+            "node": "Prepare MessageBuffer Processed Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach System Prompt and Model IDs": {
+      "main": [
+        [
+          {
+            "node": "Choose OpenRouter Text or Vision Model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose OpenRouter Text or Vision Model": {
+      "main": [
+        [
+          {
+            "node": "IF Skip OpenRouter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Skip OpenRouter": {
+      "main": [
+        [
+          {
+            "node": "Prepare Conversation Session Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build OpenRouter Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delay 10 Seconds for More Messages": {
+      "main": [
+        [
+          {
+            "node": "Read MessageBuffer Sheet After Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read MessageBuffer Sheet Before Reply": {
+      "main": [
+        [
+          {
+            "node": "Verify MessageBuffer Before Facebook Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify MessageBuffer Before Facebook Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Facebook Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dbea0be0-2416-4924-a1ba-a5af16cd4b8c",
+  "meta": {
+    "instanceId": "5c40219cea50e2d2ee2caa108cd1e26edc42aac4e481957168e8373f27ea6e92"
+  },
+  "id": "25RqqFZSwJ09UnVA",
+  "tags": []
+}

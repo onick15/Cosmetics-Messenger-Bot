@@ -1,0 +1,129 @@
+{
+  "name": "08_Conversation_Session_Upsert_Preparer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "80808080-8080-4808-8808-808080808080",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || {};\nconst sessionUpdate = ai.session_update || {};\nconst draft = ai.order_draft || {};\n\nconst row = {\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_facebook_name: $json.customer_facebook_name || \"\",\n  detected_language: ai.detected_language || \"Banglish\",\n  current_intent: sessionUpdate.current_intent || ai.intent || \"unknown\",\n  interested_product_id: sessionUpdate.interested_product_id || ai.selected_product?.product_id || draft.product_id || \"\",\n  interested_product_name: sessionUpdate.interested_product_name || ai.selected_product?.product_name || draft.product_name || \"\",\n  cart_json: sessionUpdate.cart_json || (draft.product_id ? JSON.stringify(draft) : \"\"),\n  missing_fields: Array.isArray(ai.missing_fields) ? ai.missing_fields.join(\",\") : (sessionUpdate.missing_fields || \"\"),\n  last_customer_message: $json.customer_message || \"\",\n  last_ai_reply: ai.reply_to_customer || $json.reply_to_customer || \"\",\n  order_stage: ai.order_stage || \"browsing\",\n  updated_at: $json.current_datetime || new Date().toISOString(),\n  conversation_summary: sessionUpdate.conversation_summary || \"\"\n};\n\nreturn [{ json: { ...$json, conversation_session_row: row } }];"
+      },
+      "id": "81818181-8181-4818-8818-818181818181",
+      "name": "Prepare Conversation Session Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ConversationSessions",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "facebook_user_id"
+          ],
+          "value": {
+            "facebook_user_id": "={{ $json.conversation_session_row.facebook_user_id }}",
+            "customer_facebook_name": "={{ $json.conversation_session_row.customer_facebook_name }}",
+            "detected_language": "={{ $json.conversation_session_row.detected_language }}",
+            "current_intent": "={{ $json.conversation_session_row.current_intent }}",
+            "interested_product_id": "={{ $json.conversation_session_row.interested_product_id }}",
+            "interested_product_name": "={{ $json.conversation_session_row.interested_product_name }}",
+            "cart_json": "={{ $json.conversation_session_row.cart_json }}",
+            "missing_fields": "={{ $json.conversation_session_row.missing_fields }}",
+            "last_customer_message": "={{ $json.conversation_session_row.last_customer_message }}",
+            "last_ai_reply": "={{ $json.conversation_session_row.last_ai_reply }}",
+            "order_stage": "={{ $json.conversation_session_row.order_stage }}",
+            "updated_at": "={{ $json.conversation_session_row.updated_at }}",
+            "conversation_summary": "={{ $json.conversation_session_row.conversation_summary }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "82828282-8282-4828-8828-828282828282",
+      "name": "Append or Update ConversationSessions",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Prepare Conversation Session Row\").first().json;\nreturn [\n  {\n    json: {\n      ...originalInput,\n      google_sheets_result: $json,\n      reply_to_customer: originalInput.ai?.reply_to_customer || originalInput.reply_to_customer || \"\"\n    }\n  }\n];"
+      },
+      "id": "83838383-8383-4838-8838-838383838383",
+      "name": "Return Reply After Session Save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Prepare Conversation Session Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Conversation Session Row": {
+      "main": [
+        [
+          {
+            "node": "Append or Update ConversationSessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or Update ConversationSessions": {
+      "main": [
+        [
+          {
+            "node": "Return Reply After Session Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "conversation-session-upsert-preparer",
+  "triggerCount": 0,
+  "tags": []
+}

@@ -1,0 +1,89 @@
+{
+  "name": "06_Facebook_Send_Reply_Test",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "13131313-1313-4131-8131-131313131313",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"PASTE_TEST_FACEBOOK_PSID_HERE\",\n      reply_to_customer: \"Test reply from n8n. If you received this, Facebook Send API works.\"\n    }\n  }\n];"
+      },
+      "id": "24242424-2424-4242-8242-242424242424",
+      "name": "Create Test Reply Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v19.0/me/messages?access_token=PASTE_FACEBOOK_PAGE_ACCESS_TOKEN_HERE",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\n    \"id\": \"{{ $json.facebook_user_id }}\"\n  },\n  \"message\": {\n    \"text\": \"{{ $json.reply_to_customer }}\"\n  },\n  \"messaging_type\": \"RESPONSE\"\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "35353535-3535-4353-8353-353535353535",
+      "name": "Send Facebook Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Test Reply Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Test Reply Payload": {
+      "main": [
+        [
+          {
+            "node": "Send Facebook Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "facebook-send-reply-test",
+  "triggerCount": 0,
+  "tags": []
+}

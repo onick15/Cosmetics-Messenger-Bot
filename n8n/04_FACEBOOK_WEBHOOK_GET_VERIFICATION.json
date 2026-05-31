@@ -1,0 +1,82 @@
+{
+  "name": "04_Facebook_Webhook_GET_Verification",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "facebook-messenger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "abababab-abab-4aba-8aba-abababababab",
+      "name": "GET Facebook Verification Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "facebook-messenger-get-verification"
+    },
+    {
+      "parameters": {
+        "jsCode": "const query = $json.query || {};\nconst verifyToken = \"PASTE_FACEBOOK_VERIFY_TOKEN_HERE\";\nconst tokenMatches = query[\"hub.verify_token\"] === verifyToken;\n\nreturn [\n  {\n    json: {\n      status_code: tokenMatches ? 200 : 403,\n      response_body: tokenMatches ? String(query[\"hub.challenge\"] || \"\") : \"Verification failed\"\n    }\n  }\n];"
+      },
+      "id": "bcbcbcbc-bcbc-4bcb-8bcb-bcbcbcbcbcbc",
+      "name": "Check Verify Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.response_body }}",
+        "options": {
+          "responseCode": "={{ $json.status_code }}"
+        }
+      },
+      "id": "cdcdcdcd-cdcd-4cdc-8cdc-cdcdcdcdcdcd",
+      "name": "Return Challenge or 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "GET Facebook Verification Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Verify Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Verify Token": {
+      "main": [
+        [
+          {
+            "node": "Return Challenge or 403",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "facebook-webhook-get-verification",
+  "triggerCount": 0,
+  "tags": []
+}

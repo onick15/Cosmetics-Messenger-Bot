@@ -1,0 +1,99 @@
+{
+  "name": "11_PHASE_4_Google_Sheets_Read_Test_Caller",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "11110000-1111-4111-8111-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_USER_GOOGLE_SHEETS_001\",\n      customer_facebook_name: \"Test Google Sheets Customer\",\n      customer_message: \"Qualyns sunscreen price koto?\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_GOOGLE_SHEETS_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: \"2026-05-24T12:00:00.000Z\"\n    }\n  }\n];"
+      },
+      "id": "11110000-1111-4111-8111-000000000002",
+      "name": "Create Google Sheets Read Test Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "11110000-1111-4111-8111-000000000003",
+      "name": "Execute Google Sheets Context Reader",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "After import, choose workflow 07_Google_Sheets_Context_Reader in this node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = Array.isArray($json.products) ? $json.products : [];\nconst settings = $json.settings && typeof $json.settings === \"object\" ? $json.settings : {};\nconst faq = Array.isArray($json.faq) ? $json.faq : [];\nconst session = $json.conversation_session && typeof $json.conversation_session === \"object\" ? $json.conversation_session : {};\nconst aiInput = $json.ai_input_object && typeof $json.ai_input_object === \"object\" ? $json.ai_input_object : {};\n\nconst requiredSettings = [\n  \"business_name\",\n  \"country\",\n  \"payment_method\",\n  \"inside_dhaka_delivery_charge\",\n  \"outside_dhaka_delivery_charge\",\n  \"default_currency\",\n  \"currency_symbol\",\n  \"order_confirmation_required\"\n];\n\nconst missingSettings = requiredSettings.filter((key) => !(key in settings) || String(settings[key] || \"\").trim() === \"\");\nconst productColumnsExpected = [\"product_id\", \"sku\", \"product_name\", \"brand_name\", \"category\", \"size\", \"price\", \"stock_quantity\", \"status\"];\nconst firstProduct = products[0] || {};\nconst missingProductColumns = products.length === 0 ? productColumnsExpected : productColumnsExpected.filter((key) => !(key in firstProduct));\n\nlet status = \"PASS_IF_COUNTS_AND_FIELDS_LOOK_CORRECT\";\nif (products.length === 0 || Object.keys(settings).length === 0 || missingProductColumns.length > 0 || missingSettings.length > 0) {\n  status = \"CHECK_GOOGLE_SHEETS_DATA_OR_COLUMNS\";\n}\n\nreturn [\n  {\n    json: {\n      phase_4_test_status: status,\n      products_count: products.length,\n      settings_count: Object.keys(settings).length,\n      active_faq_count: faq.length,\n      conversation_session_found: Object.keys(session).length > 0,\n      missing_required_settings: missingSettings,\n      missing_required_product_columns_on_first_product: missingProductColumns,\n      ai_input_object_created: Boolean(aiInput.customer_message && Array.isArray(aiInput.products) && aiInput.settings),\n      sample_product_names: products.slice(0, 5).map((product) => product.product_name || \"\"),\n      settings_preview: {\n        business_name: settings.business_name || \"\",\n        country: settings.country || \"\",\n        payment_method: settings.payment_method || \"\",\n        inside_dhaka_delivery_charge: settings.inside_dhaka_delivery_charge || \"\",\n        outside_dhaka_delivery_charge: settings.outside_dhaka_delivery_charge || \"\",\n        currency_symbol: settings.currency_symbol || \"\"\n      },\n      raw_ai_input_object_for_debug_only: aiInput\n    }\n  }\n];"
+      },
+      "id": "11110000-1111-4111-8111-000000000004",
+      "name": "Expected Phase 4 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Google Sheets Read Test Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Google Sheets Read Test Input": {
+      "main": [
+        [
+          {
+            "node": "Execute Google Sheets Context Reader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Google Sheets Context Reader": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 4 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-4-google-sheets-read-test-caller",
+  "triggerCount": 0,
+  "tags": []
+}

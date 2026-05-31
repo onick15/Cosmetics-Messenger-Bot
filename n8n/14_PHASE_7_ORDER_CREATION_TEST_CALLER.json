@@ -1,0 +1,99 @@
+{
+  "name": "14_PHASE_7_Order_Creation_Test_Caller",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "14140000-1414-4141-8141-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_ORDER_USER_001\",\n      customer_facebook_name: \"Test Order Customer\",\n      customer_message: \"confirm koren\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_ORDER_CONFIRM_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: new Date().toISOString(),\n      ai: {\n        reply_to_customer: \"Thank you! Apnar order confirm hocche.\",\n        detected_language: \"Banglish\",\n        intent: \"order_intent\",\n        confidence: \"high\",\n        matched_products: [\n          {\n            product_id: \"P001\",\n            product_name: \"Qualyns High Protection Sunscreen\"\n          }\n        ],\n        selected_product: {\n          product_id: \"P001\",\n          product_name: \"Qualyns High Protection Sunscreen\",\n          sku: \"SUN-QG-001\",\n          brand_name: \"Qualyns\",\n          category: \"Sunscreen\",\n          size: \"50ml\",\n          color: \"\",\n          unit_price: 2850,\n          stock_status: \"available\"\n        },\n        order_draft: {\n          product_id: \"P001\",\n          sku: \"SUN-QG-001\",\n          product_name: \"Qualyns High Protection Sunscreen\",\n          brand_name: \"Qualyns\",\n          category: \"Sunscreen\",\n          size: \"50ml\",\n          color: \"\",\n          quantity: 1,\n          unit_price: 2850,\n          subtotal: 2850,\n          delivery_zone: \"inside_dhaka\",\n          delivery_charge: 80,\n          total_amount: 2930,\n          customer_given_name: \"Test Customer\",\n          phone: \"01712345678\",\n          full_address: \"House 12, Road 5, Mirpur 10, Dhaka\",\n          district: \"Dhaka\",\n          area: \"Mirpur 10\",\n          payment_method: \"Cash on Delivery\"\n        },\n        missing_fields: [],\n        order_stage: \"order_created\",\n        should_create_order: true,\n        should_update_session: true,\n        should_create_handover: false,\n        handover_reason: \"\",\n        session_update: {\n          current_intent: \"order_intent\",\n          interested_product_id: \"P001\",\n          interested_product_name: \"Qualyns High Protection Sunscreen\",\n          cart_json: \"\",\n          missing_fields: \"\",\n          conversation_summary: \"Customer confirmed one Qualyns sunscreen order for Mirpur, Dhaka.\"\n        },\n        internal_note: \"Phase 7 confirmed order creation test.\"\n      }\n    }\n  }\n];"
+      },
+      "id": "14140000-1414-4141-8141-000000000002",
+      "name": "Create Confirmed Order Test Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "14140000-1414-4141-8141-000000000003",
+      "name": "Execute Order And Handover Handler",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "After import, choose workflow 03_Google_Sheets_Order_And_Handover_Handler in this node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const reply = String($json.reply_to_customer || \"\");\nconst orderIdMatch = reply.match(/ORD-\\d{8}-\\d{6}/);\nreturn [\n  {\n    json: {\n      phase_7_test_status: orderIdMatch && !reply.includes(\"SUN-QG-001\") ? \"PASS_IF_ORDER_ROW_APPEARS_IN_SHEET\" : \"CHECK_ORDER_CREATION_OUTPUT\",\n      reply_to_customer: reply,\n      order_id_detected_in_reply: orderIdMatch ? orderIdMatch[0] : \"\",\n      sku_privacy_check: reply.includes(\"SUN-QG-001\") ? \"FAIL_SKU_VISIBLE\" : \"PASS_SKU_NOT_VISIBLE\",\n      should_have_created_order_row: true,\n      expected_order_sheet_checks: {\n        facebook_user_id: \"TEST_ORDER_USER_001\",\n        phone: \"01712345678\",\n        product_id: \"P001\",\n        sku_should_be_saved_in_sheet_only: \"SUN-QG-001\",\n        product_name: \"Qualyns High Protection Sunscreen\",\n        quantity: 1,\n        unit_price: 2850,\n        delivery_charge: 80,\n        total_amount: 2930,\n        payment_method: \"Cash on Delivery\",\n        confirmation_text: \"confirm koren\"\n      },\n      check_google_sheet_instruction: \"Open Orders tab and confirm one new row exists for facebook_user_id TEST_ORDER_USER_001 with total_amount 2930. SKU may appear in Orders sheet but must not appear in reply_to_customer.\"\n    }\n  }\n];"
+      },
+      "id": "14140000-1414-4141-8141-000000000004",
+      "name": "Expected Phase 7 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Confirmed Order Test Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Confirmed Order Test Input": {
+      "main": [
+        [
+          {
+            "node": "Execute Order And Handover Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Order And Handover Handler": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 7 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-7-order-creation-test-caller",
+  "triggerCount": 0,
+  "tags": []
+}

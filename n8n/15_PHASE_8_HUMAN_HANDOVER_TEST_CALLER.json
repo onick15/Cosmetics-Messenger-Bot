@@ -1,0 +1,99 @@
+{
+  "name": "15_PHASE_8_Human_Handover_Test_Caller",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "15150000-1515-4151-8151-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_HANDOVER_USER_001\",\n      customer_facebook_name: \"Test Handover Customer\",\n      customer_message: \"admin er sathe kotha bolbo\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_HANDOVER_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: new Date().toISOString(),\n      ai: {\n        reply_to_customer: \"Thanks. Ei issue ta admin team ke forward korchi. Tara as soon as possible reply korbe.\",\n        detected_language: \"Banglish\",\n        intent: \"human_handover\",\n        confidence: \"high\",\n        matched_products: [],\n        selected_product: {\n          product_id: \"\",\n          product_name: \"\",\n          sku: \"\",\n          brand_name: \"\",\n          category: \"\",\n          size: \"\",\n          color: \"\",\n          unit_price: 0,\n          stock_status: \"unknown\"\n        },\n        order_draft: {\n          product_id: \"\",\n          sku: \"\",\n          product_name: \"\",\n          brand_name: \"\",\n          category: \"\",\n          size: \"\",\n          color: \"\",\n          quantity: 0,\n          unit_price: 0,\n          subtotal: 0,\n          delivery_zone: \"\",\n          delivery_charge: 0,\n          total_amount: 0,\n          customer_given_name: \"\",\n          phone: \"\",\n          full_address: \"\",\n          district: \"\",\n          area: \"\",\n          payment_method: \"Cash on Delivery\"\n        },\n        missing_fields: [],\n        order_stage: \"handover\",\n        should_create_order: false,\n        should_update_session: true,\n        should_create_handover: true,\n        handover_reason: \"human_requested\",\n        session_update: {\n          current_intent: \"human_handover\",\n          interested_product_id: \"\",\n          interested_product_name: \"\",\n          cart_json: \"\",\n          missing_fields: \"\",\n          conversation_summary: \"Customer requested to talk with admin.\"\n        },\n        internal_note: \"Phase 8 human handover test.\"\n      }\n    }\n  }\n];"
+      },
+      "id": "15150000-1515-4151-8151-000000000002",
+      "name": "Create Handover Test Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "15150000-1515-4151-8151-000000000003",
+      "name": "Execute Order And Handover Handler",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "After import, choose workflow 03_Google_Sheets_Order_And_Handover_Handler in this node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const reply = String($json.reply_to_customer || \"\");\nreturn [\n  {\n    json: {\n      phase_8_test_status: reply && !reply.includes(\"SUN-QG-001\") ? \"PASS_IF_HANDOVER_ROW_APPEARS_IN_SHEET\" : \"CHECK_HANDOVER_OUTPUT\",\n      reply_to_customer: reply,\n      sku_privacy_check: reply.includes(\"SUN-QG-001\") ? \"FAIL_SKU_VISIBLE\" : \"PASS_SKU_NOT_VISIBLE\",\n      should_have_created_handover_row: true,\n      should_not_create_order_row: true,\n      expected_handover_sheet_checks: {\n        facebook_user_id: \"TEST_HANDOVER_USER_001\",\n        customer_name: \"Test Handover Customer\",\n        reason: \"human_requested\",\n        last_message: \"admin er sathe kotha bolbo\",\n        ai_summary: \"Customer requested to talk with admin.\",\n        status: \"open\"\n      },\n      check_google_sheet_instruction: \"Open HumanHandover tab and confirm one new open row exists for facebook_user_id TEST_HANDOVER_USER_001. Also confirm Orders tab did not get a row for TEST_HANDOVER_USER_001.\"\n    }\n  }\n];"
+      },
+      "id": "15150000-1515-4151-8151-000000000004",
+      "name": "Expected Phase 8 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Handover Test Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Handover Test Input": {
+      "main": [
+        [
+          {
+            "node": "Execute Order And Handover Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Order And Handover Handler": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 8 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-8-human-handover-test-caller",
+  "triggerCount": 0,
+  "tags": []
+}

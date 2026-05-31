@@ -1,0 +1,101 @@
+{
+  "name": "05_Facebook_POST_Message_Receiving_Normalizer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "facebook-messenger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "dededede-dede-4ded-8ded-dededededede",
+      "name": "POST Facebook Message Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "facebook-messenger-post-messages"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"success\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "efefefef-efef-4efe-8efe-efefefefefef",
+      "name": "Respond 200 to Facebook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst entries = body.entry || [];\nconst output = [];\n\nfor (const entry of entries) {\n  const messagingEvents = entry.messaging || [];\n  for (const event of messagingEvents) {\n    if (!event.message) continue;\n    if (event.message.is_echo) continue;\n\n    const senderId = event.sender?.id || \"\";\n    const pageId = event.recipient?.id || entry.id || \"\";\n    const messageText = event.message?.text || \"\";\n    const messageId = event.message?.mid || \"\";\n    const timestamp = event.timestamp || Date.now();\n    const attachments = event.message?.attachments || [];\n    const imageUrls = [];\n\n    for (const attachment of attachments) {\n      if (attachment.type === \"image\") {\n        const imageUrl = attachment.payload?.url || \"\";\n        if (imageUrl) imageUrls.push(imageUrl);\n      }\n    }\n\n    if (!senderId) continue;\n    if (!messageText && imageUrls.length === 0) continue;\n\n    let messageType = \"text\";\n    if (messageText && imageUrls.length > 0) messageType = \"text_and_image\";\n    else if (!messageText && imageUrls.length > 0) messageType = \"image\";\n\n    output.push({\n      json: {\n        facebook_user_id: senderId,\n        page_id: pageId,\n        message_id: messageId,\n        customer_message: messageText,\n        message_type: messageType,\n        image_urls: imageUrls,\n        customer_facebook_name: \"\",\n        event_timestamp: timestamp,\n        current_datetime: new Date().toISOString(),\n        raw_event: event\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "id": "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1",
+      "name": "Normalize Messenger Text and Image Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      ...$json,\n      normalized_test_result: {\n        has_customer_id: Boolean($json.facebook_user_id),\n        has_text_or_image: Boolean($json.customer_message || ($json.image_urls || []).length),\n        message_type: $json.message_type,\n        image_count: ($json.image_urls || []).length\n      }\n    }\n  }\n];"
+      },
+      "id": "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2",
+      "name": "Normalized Output Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "POST Facebook Message Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 to Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Normalize Messenger Text and Image Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Messenger Text and Image Message": {
+      "main": [
+        [
+          {
+            "node": "Normalized Output Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "facebook-post-message-normalizer",
+  "triggerCount": 0,
+  "tags": []
+}

@@ -1,0 +1,25 @@
+# Local Codex/workspace metadata
+.agents/
+.codex/
+
+# Local live workflow exports may contain credentials or internal IDs.
+n8n_finalworkflows/
+
+# Local handoff and internal working prompt
+PROJECT_HANDOFF.md
+CODEX_MASTER_PROMPT.md
+
+# Local environment and credential files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Common editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

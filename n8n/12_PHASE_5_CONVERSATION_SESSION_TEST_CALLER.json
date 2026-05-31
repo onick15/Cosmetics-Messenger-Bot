@@ -1,0 +1,99 @@
+{
+  "name": "12_PHASE_5_Conversation_Session_Test_Caller",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "12120000-1212-4121-8121-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_SESSION_USER_001\",\n      customer_facebook_name: \"Test Session Customer\",\n      customer_message: \"Qualyns sunscreen price koto?\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_SESSION_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: new Date().toISOString(),\n      reply_to_customer: \"Qualyns High Protection Sunscreen 50ml er price ৳2,850. Ji, available ache.\",\n      ai: {\n        reply_to_customer: \"Qualyns High Protection Sunscreen 50ml er price ৳2,850. Ji, available ache.\",\n        detected_language: \"Banglish\",\n        intent: \"product_inquiry\",\n        confidence: \"high\",\n        matched_products: [\n          {\n            product_id: \"P001\",\n            product_name: \"Qualyns High Protection Sunscreen\"\n          }\n        ],\n        selected_product: {\n          product_id: \"P001\",\n          product_name: \"Qualyns High Protection Sunscreen\",\n          sku: \"SUN-QG-001\",\n          brand_name: \"Qualyns\",\n          category: \"Sunscreen\",\n          size: \"50ml\",\n          color: \"\",\n          unit_price: 2850,\n          stock_status: \"available\"\n        },\n        order_draft: {\n          product_id: \"\",\n          sku: \"\",\n          product_name: \"\",\n          brand_name: \"\",\n          category: \"\",\n          size: \"\",\n          color: \"\",\n          quantity: 0,\n          unit_price: 0,\n          subtotal: 0,\n          delivery_zone: \"\",\n          delivery_charge: 0,\n          total_amount: 0,\n          customer_given_name: \"\",\n          phone: \"\",\n          full_address: \"\",\n          district: \"\",\n          area: \"\",\n          payment_method: \"Cash on Delivery\"\n        },\n        missing_fields: [],\n        order_stage: \"browsing\",\n        should_create_order: false,\n        should_update_session: true,\n        should_create_handover: false,\n        handover_reason: \"\",\n        session_update: {\n          current_intent: \"product_inquiry\",\n          interested_product_id: \"P001\",\n          interested_product_name: \"Qualyns High Protection Sunscreen\",\n          cart_json: \"\",\n          missing_fields: \"\",\n          conversation_summary: \"Customer asked price for Qualyns High Protection Sunscreen.\"\n        },\n        internal_note: \"Phase 5 session update test.\"\n      }\n    }\n  }\n];"
+      },
+      "id": "12120000-1212-4121-8121-000000000002",
+      "name": "Create Session Test Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "12120000-1212-4121-8121-000000000003",
+      "name": "Execute Conversation Session Upsert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "After import, choose workflow 08_Conversation_Session_Upsert_Preparer in this node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json.conversation_session_row || {};\nconst required = [\n  \"facebook_user_id\",\n  \"detected_language\",\n  \"current_intent\",\n  \"last_customer_message\",\n  \"last_ai_reply\",\n  \"order_stage\",\n  \"updated_at\",\n  \"conversation_summary\"\n];\nconst missing = required.filter((key) => !String(row[key] || \"\").trim());\nreturn [\n  {\n    json: {\n      phase_5_test_status: missing.length === 0 ? \"PASS_IF_ROW_APPEARS_IN_SHEET\" : \"CHECK_SESSION_ROW_FIELDS\",\n      missing_session_fields: missing,\n      facebook_user_id: row.facebook_user_id || \"\",\n      detected_language: row.detected_language || \"\",\n      current_intent: row.current_intent || \"\",\n      interested_product_id: row.interested_product_id || \"\",\n      interested_product_name: row.interested_product_name || \"\",\n      last_customer_message: row.last_customer_message || \"\",\n      last_ai_reply: row.last_ai_reply || \"\",\n      order_stage: row.order_stage || \"\",\n      updated_at: row.updated_at || \"\",\n      conversation_summary: row.conversation_summary || \"\",\n      check_google_sheet_instruction: \"Open ConversationSessions tab and confirm there is one row for facebook_user_id TEST_SESSION_USER_001. Run this test twice to confirm it updates the same row instead of creating duplicates.\"\n    }\n  }\n];"
+      },
+      "id": "12120000-1212-4121-8121-000000000004",
+      "name": "Expected Phase 5 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Session Test Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Session Test Input": {
+      "main": [
+        [
+          {
+            "node": "Execute Conversation Session Upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Conversation Session Upsert": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 5 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-5-conversation-session-test-caller",
+  "triggerCount": 0,
+  "tags": []
+}

@@ -1,0 +1,280 @@
+{
+  "name": "03_Google_Sheets_Order_And_Handover_Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "12121212-1212-4121-8121-121212121212",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || $json;\nconst draft = ai.order_draft || {};\nconst now = $json.current_datetime || new Date().toISOString();\nconst compact = (value) => String(value || \"\").trim();\n\nfunction timestampId(prefix) {\n  const d = new Date(now);\n  const pad = (n) => String(n).padStart(2, \"0\");\n  return `${prefix}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;\n}\n\nconst requiredOrderFields = [\"product_id\", \"sku\", \"product_name\", \"quantity\", \"unit_price\", \"subtotal\", \"delivery_charge\", \"total_amount\", \"phone\", \"full_address\", \"payment_method\"];\nconst missingOrderFields = requiredOrderFields.filter((field) => !compact(draft[field]) || Number(draft[field]) === 0 && [\"quantity\", \"unit_price\", \"subtotal\", \"total_amount\"].includes(field));\nconst canCreateOrder = ai.should_create_order === true && missingOrderFields.length === 0;\nconst orderId = canCreateOrder ? timestampId(\"ORD\") : \"\";\nconst handoverId = ai.should_create_handover === true ? timestampId(\"HO\") : \"\";\n\nconst orderRow = {\n  order_id: orderId,\n  created_at: now,\n  order_status: \"Pending\",\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_facebook_name: $json.customer_facebook_name || \"\",\n  customer_given_name: draft.customer_given_name || \"\",\n  phone: draft.phone || \"\",\n  full_address: draft.full_address || \"\",\n  district: draft.district || \"\",\n  area: draft.area || \"\",\n  delivery_zone: draft.delivery_zone || \"\",\n  product_id: draft.product_id || \"\",\n  sku: draft.sku || \"\",\n  product_name: draft.product_name || \"\",\n  brand_name: draft.brand_name || \"\",\n  category: draft.category || \"\",\n  size: draft.size || \"\",\n  color: draft.color || \"\",\n  quantity: draft.quantity || 0,\n  unit_price: draft.unit_price || 0,\n  subtotal: draft.subtotal || 0,\n  delivery_charge: draft.delivery_charge || 0,\n  total_amount: draft.total_amount || 0,\n  payment_method: draft.payment_method || \"Cash on Delivery\",\n  customer_language: ai.detected_language || \"\",\n  conversation_summary: ai.session_update?.conversation_summary || \"\",\n  admin_note: ai.internal_note || \"\",\n  last_customer_message: $json.customer_message || \"\",\n  confirmation_text: $json.customer_message || \"\"\n};\n\nconst handoverRow = {\n  handover_id: handoverId,\n  created_at: now,\n  facebook_user_id: $json.facebook_user_id || \"\",\n  customer_name: $json.customer_facebook_name || \"\",\n  reason: ai.handover_reason || \"ai_uncertain\",\n  last_message: $json.customer_message || \"\",\n  ai_summary: ai.session_update?.conversation_summary || ai.internal_note || \"\",\n  status: \"open\",\n  admin_note: ai.internal_note || \"\"\n};\n\nreturn [\n  {\n    json: {\n      ...$json,\n      ai,\n      can_create_order: canCreateOrder,\n      order_validation_missing_fields: missingOrderFields,\n      order_id: orderId,\n      handover_id: handoverId,\n      order_row: orderRow,\n      handover_row: handoverRow,\n      final_reply_to_customer: ai.reply_to_customer || \"\"\n    }\n  }\n];"
+      },
+      "id": "23232323-2323-4232-8232-232323232323",
+      "name": "Validate Order and Handover Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.can_create_order }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "34343434-3434-4343-8343-343434343434",
+      "name": "IF Create Order",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_row.order_id }}",
+            "created_at": "={{ $json.order_row.created_at }}",
+            "order_status": "={{ $json.order_row.order_status }}",
+            "facebook_user_id": "={{ $json.order_row.facebook_user_id }}",
+            "customer_facebook_name": "={{ $json.order_row.customer_facebook_name }}",
+            "customer_given_name": "={{ $json.order_row.customer_given_name }}",
+            "phone": "={{ $json.order_row.phone }}",
+            "full_address": "={{ $json.order_row.full_address }}",
+            "district": "={{ $json.order_row.district }}",
+            "area": "={{ $json.order_row.area }}",
+            "delivery_zone": "={{ $json.order_row.delivery_zone }}",
+            "product_id": "={{ $json.order_row.product_id }}",
+            "sku": "={{ $json.order_row.sku }}",
+            "product_name": "={{ $json.order_row.product_name }}",
+            "brand_name": "={{ $json.order_row.brand_name }}",
+            "category": "={{ $json.order_row.category }}",
+            "size": "={{ $json.order_row.size }}",
+            "color": "={{ $json.order_row.color }}",
+            "quantity": "={{ $json.order_row.quantity }}",
+            "unit_price": "={{ $json.order_row.unit_price }}",
+            "subtotal": "={{ $json.order_row.subtotal }}",
+            "delivery_charge": "={{ $json.order_row.delivery_charge }}",
+            "total_amount": "={{ $json.order_row.total_amount }}",
+            "payment_method": "={{ $json.order_row.payment_method }}",
+            "customer_language": "={{ $json.order_row.customer_language }}",
+            "conversation_summary": "={{ $json.order_row.conversation_summary }}",
+            "admin_note": "={{ $json.order_row.admin_note }}",
+            "last_customer_message": "={{ $json.order_row.last_customer_message }}",
+            "confirmation_text": "={{ $json.order_row.confirmation_text }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "45454545-4545-4454-8454-454545454545",
+      "name": "Append Confirmed Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lang = $json.ai?.detected_language || \"Banglish\";\nlet reply;\nif (lang === \"Bangla\") {\n  reply = `ধন্যবাদ! আপনার অর্ডার কনফার্ম হয়েছে। Order ID: ${$json.order_id}। ডেলিভারি আপডেট আমাদের টিম জানাবে।`;\n} else if (lang === \"English\") {\n  reply = `Thank you! Your order is confirmed. Order ID: ${$json.order_id}. Our team will update you about delivery.`;\n} else {\n  reply = `Thank you! Apnar order confirm hoyeche. Order ID: ${$json.order_id}. Delivery update amader team janabe.`;\n}\nreturn [{ json: { ...$json, reply_to_customer: reply } }];"
+      },
+      "id": "56565656-5656-4565-8565-565656565656",
+      "name": "Final Order Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.ai.should_create_handover }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "67676767-6767-4676-8676-676767676767",
+      "name": "IF Create Handover",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        780,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HumanHandover",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "handover_id": "={{ $json.handover_row.handover_id }}",
+            "created_at": "={{ $json.handover_row.created_at }}",
+            "facebook_user_id": "={{ $json.handover_row.facebook_user_id }}",
+            "customer_name": "={{ $json.handover_row.customer_name }}",
+            "reason": "={{ $json.handover_row.reason }}",
+            "last_message": "={{ $json.handover_row.last_message }}",
+            "ai_summary": "={{ $json.handover_row.ai_summary }}",
+            "status": "={{ $json.handover_row.status }}",
+            "admin_note": "={{ $json.handover_row.admin_note }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "78787878-7878-4787-8787-787878787878",
+      "name": "Append Human Handover",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalInput = $(\"Validate Order and Handover Decision\").first().json;\nreturn [\n  {\n    json: {\n      ...originalInput,\n      google_sheets_result: $json,\n      reply_to_customer: originalInput.ai?.reply_to_customer || originalInput.final_reply_to_customer || \"\"\n    }\n  }\n];"
+      },
+      "id": "89898989-8989-4898-8898-898989898989",
+      "name": "Return AI Reply Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Order and Handover Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Order and Handover Decision": {
+      "main": [
+        [
+          {
+            "node": "IF Create Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Create Order": {
+      "main": [
+        [
+          {
+            "node": "Append Confirmed Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Create Handover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Confirmed Order": {
+      "main": [
+        [
+          {
+            "node": "Final Order Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Create Handover": {
+      "main": [
+        [
+          {
+            "node": "Append Human Handover",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return AI Reply Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Human Handover": {
+      "main": [
+        [
+          {
+            "node": "Return AI Reply Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "google-sheets-order-handover-handler",
+  "triggerCount": 0,
+  "tags": []
+}

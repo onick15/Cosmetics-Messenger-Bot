@@ -1,0 +1,188 @@
+{
+  "name": "07_Google_Sheets_Context_Reader",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "70707070-7070-4707-8707-707070707070",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Products",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "71717171-7171-4717-8717-717171717171",
+      "name": "Read Products Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Settings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "72727272-7272-4727-8727-727272727272",
+      "name": "Read Settings Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FAQ",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "73737373-7373-4737-8737-737373737373",
+      "name": "Read FAQ Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_SPREADSHEET_ID_HERE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ConversationSessions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "74747474-7474-4747-8747-747474747474",
+      "name": "Read ConversationSessions Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "executeOnce": true,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $items(\"When Executed by Another Workflow\")?.[0]?.json || $json;\nconst productsRaw = $items(\"Read Products Sheet\").map((item) => item.json);\nconst settingsRows = $items(\"Read Settings Sheet\").map((item) => item.json);\nconst faqRaw = $items(\"Read FAQ Sheet\").map((item) => item.json);\nconst sessionsRaw = $items(\"Read ConversationSessions Sheet\").map((item) => item.json);\n\nconst products = productsRaw.filter((row) => String(row.status || \"\").toLowerCase() !== \"inactive\");\nconst settings = {};\nfor (const row of settingsRows) {\n  const key = String(row.key || \"\").trim();\n  if (key) settings[key] = row.value;\n}\nconst faq = faqRaw.filter((row) => String(row.status || \"\").toLowerCase() === \"active\");\nconst conversationSession = sessionsRaw.find((row) => String(row.facebook_user_id || \"\") === String(incoming.facebook_user_id || \"\")) || {};\n\nreturn [\n  {\n    json: {\n      ...incoming,\n      products,\n      settings,\n      faq,\n      conversation_session: conversationSession,\n      ai_input_object: {\n        customer_message: incoming.customer_message || \"\",\n        facebook_user_id: incoming.facebook_user_id || \"\",\n        customer_facebook_name: incoming.customer_facebook_name || \"\",\n        current_datetime: incoming.current_datetime || new Date().toISOString(),\n        message_type: incoming.message_type || \"text\",\n        image_urls: Array.isArray(incoming.image_urls) ? incoming.image_urls : [],\n        products,\n        settings,\n        faq,\n        conversation_session: conversationSession\n      }\n    }\n  }\n];"
+      },
+      "id": "75757575-7575-4757-8757-757575757575",
+      "name": "Build AI Context Object",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Read Products Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Products Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read Settings Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read FAQ Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read FAQ Sheet": {
+      "main": [
+        [
+          {
+            "node": "Read ConversationSessions Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ConversationSessions Sheet": {
+      "main": [
+        [
+          {
+            "node": "Build AI Context Object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "google-sheets-context-reader",
+  "triggerCount": 0,
+  "tags": []
+}

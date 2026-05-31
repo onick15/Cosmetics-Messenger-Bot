@@ -1,0 +1,99 @@
+{
+  "name": "09_PHASE_2_OpenRouter_Text_Test_Caller",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "90909090-9090-4909-8909-909090909090",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_USER_001\",\n      customer_facebook_name: \"Test Customer\",\n      customer_message: \"Qualyns sunscreen price koto?\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_OPENROUTER_TEXT_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: \"2026-05-24T12:00:00.000Z\",\n      products: [\n        {\n          product_id: \"P001\",\n          sku: \"SUN-QG-001\",\n          product_name: \"Qualyns High Protection Sunscreen\",\n          brand_name: \"Qualyns\",\n          category: \"Sunscreen\",\n          size: \"50ml\",\n          color: \"\",\n          price: 2850,\n          sale_price: \"\",\n          stock_quantity: 10,\n          short_description: \"High protection sunscreen for daily use\",\n          full_description: \"Lightweight sunscreen suitable for daily outdoor use\",\n          ingredients: \"Check product packaging\",\n          how_to_use: \"Apply before going outside\",\n          suitable_for: \"All skin types\",\n          skin_concern: \"Sunscreen protection\",\n          image_url: \"https://example.com/image1.jpg\",\n          status: \"active\",\n          tags: \"sunscreen, sun cream, spf, face cream\",\n          notes_for_ai: \"Do not claim medical cure. Mention patch test if customer has sensitive skin.\"\n        },\n        {\n          product_id: \"P002\",\n          sku: \"FACE-WASH-001\",\n          product_name: \"Gentle Daily Facewash\",\n          brand_name: \"Demo Brand\",\n          category: \"Facewash\",\n          size: \"100ml\",\n          color: \"\",\n          price: 650,\n          sale_price: 590,\n          stock_quantity: 5,\n          short_description: \"Gentle facewash for daily cleansing\",\n          full_description: \"Daily cleanser for normal to oily skin\",\n          ingredients: \"Not available right now\",\n          how_to_use: \"Use on wet face and rinse well\",\n          suitable_for: \"Normal to oily skin\",\n          skin_concern: \"Cleansing\",\n          image_url: \"https://example.com/image2.jpg\",\n          status: \"active\",\n          tags: \"facewash, cleanser, oily skin\",\n          notes_for_ai: \"Never guarantee results.\"\n        }\n      ],\n      settings: {\n        business_name: \"Demo Cosmetics Shop\",\n        country: \"Bangladesh\",\n        payment_method: \"Cash on Delivery\",\n        inside_dhaka_delivery_charge: \"80\",\n        outside_dhaka_delivery_charge: \"130\",\n        default_currency: \"BDT\",\n        currency_symbol: \"৳\",\n        order_confirmation_required: \"yes\",\n        allow_exact_stock_count: \"no\",\n        max_reply_length: \"short\",\n        human_handover_keywords: \"admin,human,call koren,phone koren\",\n        unavailable_reply: \"Sorry, ei product ta ekhon stock e nei.\",\n        medical_disclaimer: \"Sensitive skin hole patch test korben. Serious issue hole dermatologist er suggestion niben.\",\n        delivery_time_inside_dhaka: \"1-2 working days\",\n        delivery_time_outside_dhaka: \"2-5 working days\",\n        return_policy: \"Return/exchange admin team case by case check korbe.\",\n        authenticity_message: \"Products are sourced from trusted suppliers.\",\n        default_reply_when_unclear: \"Product name ba image pathale ami price/availability check kore bolte parbo.\"\n      },\n      faq: [\n        {\n          faq_id: \"FAQ001\",\n          question_keywords: \"delivery,charge,shipping\",\n          answer_english: \"Inside Dhaka delivery charge is ৳80 and outside Dhaka is ৳130.\",\n          answer_bangla: \"ঢাকার ভিতরে ডেলিভারি চার্জ ৳৮০, ঢাকার বাইরে ৳১৩০।\",\n          answer_banglish: \"Dhakar vitore delivery charge ৳80, Dhakar baire ৳130.\",\n          status: \"active\"\n        }\n      ],\n      conversation_session: {}\n    }\n  }\n];"
+      },
+      "id": "91919191-9191-4919-8919-919191919191",
+      "name": "Create OpenRouter Text Test Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": "",
+        "options": {}
+      },
+      "id": "92929292-9292-4929-8929-929292929292",
+      "name": "Execute OpenRouter AI Processor",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "notes": "After import, choose workflow 02_OpenRouter_AI_Sales_Agent_Processor_Template in this node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || $json;\nreturn [\n  {\n    json: {\n      phase_2_test_status: ai.reply_to_customer && ai.detected_language && ai.intent ? \"PASS_IF_FIELDS_LOOK_CORRECT\" : \"CHECK_AI_OUTPUT\",\n      reply_to_customer: ai.reply_to_customer || \"\",\n      detected_language: ai.detected_language || \"\",\n      intent: ai.intent || \"\",\n      confidence: ai.confidence || \"\",\n      should_create_order: ai.should_create_order === true,\n      should_create_handover: ai.should_create_handover === true,\n      sku_privacy_check: String(ai.reply_to_customer || \"\").includes(\"SUN-QG-001\") ? \"FAIL_SKU_VISIBLE\" : \"PASS_SKU_NOT_VISIBLE\",\n      raw_ai_json_for_debug_only: ai\n    }\n  }\n];"
+      },
+      "id": "93939393-9393-4939-8939-939393939393",
+      "name": "Expected Phase 2 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create OpenRouter Text Test Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create OpenRouter Text Test Input": {
+      "main": [
+        [
+          {
+            "node": "Execute OpenRouter AI Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute OpenRouter AI Processor": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 2 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-2-openrouter-text-test-caller",
+  "triggerCount": 0,
+  "tags": []
+}

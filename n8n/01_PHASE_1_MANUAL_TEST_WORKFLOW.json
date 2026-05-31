@@ -1,0 +1,145 @@
+{
+  "name": "01_PHASE_1_Manual_Test_No_Facebook",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      facebook_user_id: \"TEST_USER_001\",\n      customer_facebook_name: \"Test Customer\",\n      customer_message: \"Qualyns sunscreen price koto?\",\n      message_type: \"text\",\n      image_urls: [],\n      message_id: \"TEST_MSG_001\",\n      page_id: \"TEST_PAGE_001\",\n      current_datetime: \"2026-05-24T12:00:00.000Z\"\n    }\n  }\n];"
+      },
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Create Sample Manual Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nconst customerMessage = String(input.customer_message || \"\").trim();\nconst imageUrls = Array.isArray(input.image_urls) ? input.image_urls.filter(Boolean) : [];\n\nlet messageType = input.message_type || \"text\";\nif (customerMessage && imageUrls.length > 0) messageType = \"text_and_image\";\nif (!customerMessage && imageUrls.length > 0) messageType = \"image\";\nif (!customerMessage && imageUrls.length === 0) messageType = \"unsupported\";\n\nreturn [\n  {\n    json: {\n      facebook_user_id: input.facebook_user_id || \"TEST_USER_001\",\n      customer_facebook_name: input.customer_facebook_name || \"Test Customer\",\n      customer_message: customerMessage,\n      message_type: messageType,\n      image_urls: imageUrls,\n      message_id: input.message_id || \"TEST_MSG_001\",\n      page_id: input.page_id || \"TEST_PAGE_001\",\n      event_timestamp: input.event_timestamp || Date.now(),\n      current_datetime: input.current_datetime || new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Normalize Manual Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = [\n  {\n    product_id: \"P001\",\n    sku: \"SUN-QG-001\",\n    product_name: \"Qualyns High Protection Sunscreen\",\n    brand_name: \"Qualyns\",\n    category: \"Sunscreen\",\n    size: \"50ml\",\n    color: \"\",\n    price: 2850,\n    sale_price: \"\",\n    stock_quantity: 10,\n    short_description: \"High protection sunscreen for daily use\",\n    full_description: \"Lightweight sunscreen suitable for daily outdoor use\",\n    ingredients: \"Check product packaging\",\n    how_to_use: \"Apply before going outside\",\n    suitable_for: \"All skin types\",\n    skin_concern: \"Sunscreen protection\",\n    image_url: \"https://example.com/image1.jpg\",\n    status: \"active\",\n    tags: \"sunscreen, sun cream, spf, face cream\",\n    notes_for_ai: \"Do not claim medical cure. Mention patch test if customer has sensitive skin.\"\n  },\n  {\n    product_id: \"P002\",\n    sku: \"FACE-WASH-001\",\n    product_name: \"Gentle Daily Facewash\",\n    brand_name: \"Demo Brand\",\n    category: \"Facewash\",\n    size: \"100ml\",\n    color: \"\",\n    price: 650,\n    sale_price: 590,\n    stock_quantity: 5,\n    short_description: \"Gentle facewash for daily cleansing\",\n    full_description: \"Daily cleanser for normal to oily skin\",\n    ingredients: \"Not available right now\",\n    how_to_use: \"Use on wet face and rinse well\",\n    suitable_for: \"Normal to oily skin\",\n    skin_concern: \"Cleansing\",\n    image_url: \"https://example.com/image2.jpg\",\n    status: \"active\",\n    tags: \"facewash, cleanser, oily skin\",\n    notes_for_ai: \"Never guarantee results.\"\n  },\n  {\n    product_id: \"P003\",\n    sku: \"MOIST-001\",\n    product_name: \"Hydra Soft Moisturizer\",\n    brand_name: \"Demo Brand\",\n    category: \"Moisturizer\",\n    size: \"60g\",\n    color: \"\",\n    price: 990,\n    sale_price: \"\",\n    stock_quantity: 0,\n    short_description: \"Light moisturizer for daily use\",\n    full_description: \"Hydrating moisturizer for dry skin\",\n    ingredients: \"Not available right now\",\n    how_to_use: \"Apply after cleansing\",\n    suitable_for: \"Dry skin\",\n    skin_concern: \"Dryness\",\n    image_url: \"https://example.com/image3.jpg\",\n    status: \"out_of_stock\",\n    tags: \"moisturizer, dry skin\",\n    notes_for_ai: \"Do not recommend if out of stock.\"\n  }\n];\n\nconst settings = {\n  business_name: \"Demo Cosmetics Shop\",\n  country: \"Bangladesh\",\n  payment_method: \"Cash on Delivery\",\n  inside_dhaka_delivery_charge: \"80\",\n  outside_dhaka_delivery_charge: \"130\",\n  default_currency: \"BDT\",\n  currency_symbol: \"৳\",\n  order_confirmation_required: \"yes\",\n  allow_exact_stock_count: \"no\",\n  max_reply_length: \"short\",\n  human_handover_keywords: \"admin,human,call koren,phone koren\",\n  unavailable_reply: \"Sorry, ei product ta ekhon stock e nei.\",\n  medical_disclaimer: \"Sensitive skin hole patch test korben. Serious issue hole dermatologist er suggestion niben.\",\n  delivery_time_inside_dhaka: \"1-2 working days\",\n  delivery_time_outside_dhaka: \"2-5 working days\",\n  return_policy: \"Return/exchange admin team case by case check korbe.\",\n  authenticity_message: \"Products are sourced from trusted suppliers.\",\n  default_reply_when_unclear: \"Product name ba image pathale ami price/availability check kore bolte parbo.\"\n};\n\nconst faq = [\n  {\n    faq_id: \"FAQ001\",\n    question_keywords: \"delivery,charge,shipping\",\n    answer_english: \"Inside Dhaka delivery charge is ৳80 and outside Dhaka is ৳130.\",\n    answer_bangla: \"ঢাকার ভিতরে ডেলিভারি চার্জ ৳৮০, ঢাকার বাইরে ৳১৩০।\",\n    answer_banglish: \"Dhakar vitore delivery charge ৳80, Dhakar baire ৳130.\",\n    status: \"active\"\n  },\n  {\n    faq_id: \"FAQ002\",\n    question_keywords: \"cod,cash on delivery,payment\",\n    answer_english: \"Yes, Cash on Delivery is available.\",\n    answer_bangla: \"জি, Cash on Delivery আছে।\",\n    answer_banglish: \"Ji, Cash on Delivery available ache.\",\n    status: \"active\"\n  }\n];\n\nreturn [\n  {\n    json: {\n      ...$json,\n      products,\n      settings,\n      faq,\n      conversation_session: {}\n    }\n  }\n];"
+      },
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Attach Mock Products Settings FAQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function detectLanguage(text) {\n  if (/[\\u0980-\\u09FF]/.test(text) && /[A-Za-z]/.test(text)) return \"Mixed\";\n  if (/[\\u0980-\\u09FF]/.test(text)) return \"Bangla\";\n  const banglishWords = [\"koto\", \"ache\", \"nibo\", \"diben\", \"korbo\", \"eta\", \"price\", \"delivery\"];\n  if (banglishWords.some((word) => text.toLowerCase().includes(word))) return \"Banglish\";\n  return \"English\";\n}\n\nfunction activeUnitPrice(product) {\n  const price = Number(product.price || 0);\n  const salePrice = Number(product.sale_price || 0);\n  return salePrice > 0 && salePrice < price ? salePrice : price;\n}\n\nconst customerMessage = String($json.customer_message || \"\").toLowerCase();\nconst detectedLanguage = detectLanguage($json.customer_message || \"\");\nconst currency = $json.settings?.currency_symbol || \"৳\";\nconst products = Array.isArray($json.products) ? $json.products : [];\n\nlet reply = \"Product name ba image pathale ami price/availability check kore bolte parbo.\";\nlet intent = \"unknown\";\nlet confidence = \"medium\";\nlet matchedProducts = [];\nlet selectedProduct = null;\nlet shouldCreateHandover = false;\nlet handoverReason = \"\";\n\nconst handoverKeywords = String($json.settings?.human_handover_keywords || \"admin,human,call\").toLowerCase().split(\",\").map((v) => v.trim());\nif (handoverKeywords.some((keyword) => keyword && customerMessage.includes(keyword))) {\n  intent = \"human_handover\";\n  confidence = \"high\";\n  shouldCreateHandover = true;\n  handoverReason = \"human_requested\";\n  reply = detectedLanguage === \"Bangla\"\n    ? \"ধন্যবাদ। বিষয়টি আমাদের অ্যাডমিন টিমকে জানাচ্ছি। তারা যত দ্রুত সম্ভব রিপ্লাই করবেন।\"\n    : \"Thanks. Ei issue ta admin team ke forward korchi. Tara as soon as possible reply korbe.\";\n} else {\n  matchedProducts = products.filter((product) => {\n    const searchable = [\n      product.product_name,\n      product.brand_name,\n      product.category,\n      product.size,\n      product.suitable_for,\n      product.skin_concern,\n      product.tags\n    ].join(\" \").toLowerCase();\n    return customerMessage.split(/\\s+/).some((word) => word.length >= 4 && searchable.includes(word));\n  });\n\n  if (matchedProducts.length === 1) {\n    selectedProduct = matchedProducts[0];\n    intent = \"product_inquiry\";\n    confidence = \"high\";\n    if (selectedProduct.status === \"out_of_stock\" || Number(selectedProduct.stock_quantity || 0) <= 0) {\n      reply = $json.settings?.unavailable_reply || \"Sorry, ei product ta ekhon stock e nei.\";\n    } else {\n      const unitPrice = activeUnitPrice(selectedProduct);\n      if (detectedLanguage === \"English\") {\n        reply = `${selectedProduct.product_name} ${selectedProduct.size} is ${currency}${unitPrice}. It is available. Would you like to order?`;\n      } else if (detectedLanguage === \"Bangla\" || detectedLanguage === \"Mixed\") {\n        reply = `${selectedProduct.product_name} ${selectedProduct.size} এর দাম ${currency}${unitPrice}। জি, অ্যাভেইলেবল আছে।`;\n      } else {\n        reply = `${selectedProduct.product_name} ${selectedProduct.size} er price ${currency}${unitPrice}. Ji, available ache. Nite chaile quantity ta bolben.`;\n      }\n    }\n  } else if (matchedProducts.length > 1) {\n    intent = \"product_inquiry\";\n    confidence = \"medium\";\n    reply = \"Amader koyekta option ache:\\n\" + matchedProducts.slice(0, 4).map((product, index) => `${index + 1}. ${product.product_name} - ${currency}${activeUnitPrice(product)}`).join(\"\\n\") + \"\\n\\nKontar details chachhen?\";\n  } else if (customerMessage.includes(\"delivery\")) {\n    intent = \"faq\";\n    confidence = \"high\";\n    reply = \"Dhakar vitore delivery charge ৳80, Dhakar baire ৳130.\";\n  }\n}\n\nconst unitPrice = selectedProduct ? activeUnitPrice(selectedProduct) : 0;\nconst ai = {\n  reply_to_customer: reply,\n  detected_language: detectedLanguage,\n  intent,\n  confidence,\n  matched_products: matchedProducts.map((product) => ({ product_id: product.product_id, product_name: product.product_name })),\n  selected_product: {\n    product_id: selectedProduct?.product_id || \"\",\n    product_name: selectedProduct?.product_name || \"\",\n    sku: selectedProduct?.sku || \"\",\n    brand_name: selectedProduct?.brand_name || \"\",\n    category: selectedProduct?.category || \"\",\n    size: selectedProduct?.size || \"\",\n    color: selectedProduct?.color || \"\",\n    unit_price: unitPrice,\n    stock_status: selectedProduct ? (selectedProduct.status === \"active\" && Number(selectedProduct.stock_quantity || 0) > 0 ? \"available\" : \"out_of_stock\") : \"unknown\"\n  },\n  order_draft: {\n    product_id: \"\",\n    sku: \"\",\n    product_name: \"\",\n    brand_name: \"\",\n    category: \"\",\n    size: \"\",\n    color: \"\",\n    quantity: 0,\n    unit_price: 0,\n    subtotal: 0,\n    delivery_zone: \"\",\n    delivery_charge: 0,\n    total_amount: 0,\n    customer_given_name: \"\",\n    phone: \"\",\n    full_address: \"\",\n    district: \"\",\n    area: \"\",\n    payment_method: \"Cash on Delivery\"\n  },\n  missing_fields: [],\n  order_stage: shouldCreateHandover ? \"handover\" : \"browsing\",\n  should_create_order: false,\n  should_update_session: true,\n  should_create_handover: shouldCreateHandover,\n  handover_reason: handoverReason,\n  session_update: {\n    current_intent: intent,\n    interested_product_id: selectedProduct?.product_id || \"\",\n    interested_product_name: selectedProduct?.product_name || \"\",\n    cart_json: \"\",\n    missing_fields: \"\",\n    conversation_summary: selectedProduct ? `Customer asked about ${selectedProduct.product_name}.` : \"Customer sent a manual test message.\"\n  },\n  internal_note: \"Phase 1 local deterministic test. No OpenRouter, Facebook, or Google Sheets called.\"\n};\n\nreturn [{ json: { ...$json, ai, reply_to_customer: ai.reply_to_customer } }];"
+      },
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Phase 1 Local Test Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json.ai || {};\nreturn [\n  {\n    json: {\n      phase_1_test_status: \"PASS_IF_FIELDS_LOOK_CORRECT\",\n      facebook_user_id: $json.facebook_user_id,\n      customer_message: $json.customer_message,\n      message_type: $json.message_type,\n      image_urls: $json.image_urls,\n      reply_to_customer: ai.reply_to_customer || \"\",\n      detected_language: ai.detected_language || \"\",\n      intent: ai.intent || \"\",\n      should_create_order: ai.should_create_order === true,\n      should_create_handover: ai.should_create_handover === true,\n      sku_privacy_check: String(ai.reply_to_customer || \"\").includes(\"SUN-QG-001\") ? \"FAIL_SKU_VISIBLE\" : \"PASS_SKU_NOT_VISIBLE\",\n      full_ai_json_for_debug_only: ai\n    }\n  }\n];"
+      },
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Expected Phase 1 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create Sample Manual Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Sample Manual Input": {
+      "main": [
+        [
+          {
+            "node": "Normalize Manual Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Manual Message": {
+      "main": [
+        [
+          {
+            "node": "Attach Mock Products Settings FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Mock Products Settings FAQ": {
+      "main": [
+        [
+          {
+            "node": "Phase 1 Local Test Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase 1 Local Test Processor": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 1 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-1-manual-test",
+  "triggerCount": 0,
+  "tags": []
+}

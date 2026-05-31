@@ -1,0 +1,97 @@
+{
+  "name": "13_PHASE_6_AI_JSON_Parse_Validation_Test",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "13130000-1313-4131-8131-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      test_cases: [\n        {\n          test_case: \"valid_json\",\n          choices: [\n            {\n              message: {\n                content: JSON.stringify({\n                  reply_to_customer: \"Qualyns sunscreen 50ml er price ৳2,850. Ji, available ache.\",\n                  detected_language: \"Banglish\",\n                  intent: \"product_inquiry\",\n                  confidence: \"high\",\n                  matched_products: [],\n                  selected_product: {\n                    product_id: \"P001\",\n                    product_name: \"Qualyns High Protection Sunscreen\",\n                    sku: \"SUN-QG-001\",\n                    brand_name: \"Qualyns\",\n                    category: \"Sunscreen\",\n                    size: \"50ml\",\n                    color: \"\",\n                    unit_price: 2850,\n                    stock_status: \"available\"\n                  },\n                  order_draft: {\n                    product_id: \"\",\n                    sku: \"\",\n                    product_name: \"\",\n                    brand_name: \"\",\n                    category: \"\",\n                    size: \"\",\n                    color: \"\",\n                    quantity: 0,\n                    unit_price: 0,\n                    subtotal: 0,\n                    delivery_zone: \"\",\n                    delivery_charge: 0,\n                    total_amount: 0,\n                    customer_given_name: \"\",\n                    phone: \"\",\n                    full_address: \"\",\n                    district: \"\",\n                    area: \"\",\n                    payment_method: \"Cash on Delivery\"\n                  },\n                  missing_fields: [],\n                  order_stage: \"browsing\",\n                  should_create_order: false,\n                  should_update_session: true,\n                  should_create_handover: false,\n                  handover_reason: \"\",\n                  session_update: {\n                    current_intent: \"product_inquiry\",\n                    interested_product_id: \"P001\",\n                    interested_product_name: \"Qualyns High Protection Sunscreen\",\n                    cart_json: \"\",\n                    missing_fields: \"\",\n                    conversation_summary: \"Customer asked about Qualyns sunscreen price.\"\n                  },\n                  internal_note: \"\"\n                })\n              }\n            }\n          ]\n        },\n        {\n          test_case: \"invalid_json_text\",\n          choices: [\n            {\n              message: {\n                content: \"This is not JSON at all\"\n              }\n            }\n          ]\n        },\n        {\n          test_case: \"missing_required_keys\",\n          choices: [\n            {\n              message: {\n                content: JSON.stringify({\n                  reply_to_customer: \"Short reply only\"\n                })\n              }\n            }\n          ]\n        }\n      ]\n    }\n  }\n];"
+      },
+      "id": "13130000-1313-4131-8131-000000000002",
+      "name": "Create AI JSON Test Cases",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function fallback(errorMessage) {\n  return {\n    reply_to_customer: \"Sorry, ami ekhon reply korte ektu problem face korchi. Admin team shortly check korbe.\",\n    detected_language: \"Banglish\",\n    intent: \"human_handover\",\n    confidence: \"low\",\n    matched_products: [],\n    selected_product: { product_id: \"\", product_name: \"\", sku: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", unit_price: 0, stock_status: \"unknown\" },\n    order_draft: { product_id: \"\", sku: \"\", product_name: \"\", brand_name: \"\", category: \"\", size: \"\", color: \"\", quantity: 0, unit_price: 0, subtotal: 0, delivery_zone: \"\", delivery_charge: 0, total_amount: 0, customer_given_name: \"\", phone: \"\", full_address: \"\", district: \"\", area: \"\", payment_method: \"Cash on Delivery\" },\n    missing_fields: [],\n    order_stage: \"handover\",\n    should_create_order: false,\n    should_update_session: true,\n    should_create_handover: true,\n    handover_reason: \"ai_uncertain\",\n    session_update: { current_intent: \"human_handover\", interested_product_id: \"\", interested_product_name: \"\", cart_json: \"\", missing_fields: \"\", conversation_summary: \"AI response JSON parsing or validation failed.\" },\n    internal_note: errorMessage\n  };\n}\n\nconst requiredKeys = [\"reply_to_customer\", \"detected_language\", \"intent\", \"confidence\", \"selected_product\", \"order_draft\", \"should_create_order\", \"should_update_session\", \"should_create_handover\", \"session_update\"];\nconst testCases = Array.isArray($json.test_cases) ? $json.test_cases : [$json];\nconst output = [];\n\nfor (const testCase of testCases) {\n  const rawContent = testCase?.choices?.[0]?.message?.content || testCase?.message?.content || \"\";\n  let parsed;\n  try {\n    parsed = JSON.parse(rawContent);\n  } catch (error) {\n    parsed = fallback(`AI JSON parse failed: ${error.message}`);\n  }\n\n  const missing = requiredKeys.filter((key) => !(key in parsed));\n  if (missing.length > 0) {\n    parsed = fallback(`AI JSON missing required keys: ${missing.join(\", \")}`);\n  }\n\n  parsed.reply_to_customer = String(parsed.reply_to_customer || \"Sorry, ekhon ektu technical problem hocche. Admin team shortly check korbe.\");\n  parsed.should_create_order = parsed.should_create_order === true;\n  parsed.should_update_session = parsed.should_update_session !== false;\n  parsed.should_create_handover = parsed.should_create_handover === true;\n\n  output.push({ json: { test_case: testCase.test_case, ai: parsed, reply_to_customer: parsed.reply_to_customer } });\n}\n\nreturn output;"
+      },
+      "id": "13130000-1313-4131-8131-000000000003",
+      "name": "Parse and Validate Simulated AI JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map((item) => item.json);\nconst summary = results.map((result) => ({\n  test_case: result.test_case,\n  reply_to_customer: result.reply_to_customer,\n  detected_language: result.ai?.detected_language || \"\",\n  intent: result.ai?.intent || \"\",\n  should_create_order: result.ai?.should_create_order === true,\n  should_create_handover: result.ai?.should_create_handover === true,\n  handover_reason: result.ai?.handover_reason || \"\",\n  internal_note: result.ai?.internal_note || \"\",\n  sku_privacy_check: String(result.reply_to_customer || \"\").includes(\"SUN-QG-001\") ? \"FAIL_SKU_VISIBLE\" : \"PASS_SKU_NOT_VISIBLE\"\n}));\n\nconst validCase = summary.find((item) => item.test_case === \"valid_json\");\nconst invalidCase = summary.find((item) => item.test_case === \"invalid_json_text\");\nconst missingCase = summary.find((item) => item.test_case === \"missing_required_keys\");\n\nconst passed = Boolean(\n  validCase &&\n  validCase.intent === \"product_inquiry\" &&\n  validCase.should_create_order === false &&\n  invalidCase &&\n  invalidCase.intent === \"human_handover\" &&\n  invalidCase.should_create_order === false &&\n  invalidCase.should_create_handover === true &&\n  missingCase &&\n  missingCase.intent === \"human_handover\" &&\n  missingCase.should_create_order === false &&\n  missingCase.should_create_handover === true &&\n  summary.every((item) => item.sku_privacy_check === \"PASS_SKU_NOT_VISIBLE\")\n);\n\nreturn [\n  {\n    json: {\n      phase_6_test_status: passed ? \"PASS_AI_JSON_PARSE_AND_VALIDATION\" : \"CHECK_AI_JSON_PARSE_AND_VALIDATION\",\n      total_test_cases: summary.length,\n      summary\n    }\n  }\n];"
+      },
+      "id": "13130000-1313-4131-8131-000000000004",
+      "name": "Expected Phase 6 Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create AI JSON Test Cases",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create AI JSON Test Cases": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate Simulated AI JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Validate Simulated AI JSON": {
+      "main": [
+        [
+          {
+            "node": "Expected Phase 6 Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "phase-6-ai-json-parse-validation-test",
+  "triggerCount": 0,
+  "tags": []
+}
